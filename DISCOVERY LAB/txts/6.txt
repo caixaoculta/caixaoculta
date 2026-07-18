@@ -1,0 +1,717 @@
+# AI Discovery Lab
+# Rodada 3 — Transformando a Ideia em Produto Demonstrável (PoC)
+
+## Contexto
+
+Nas rodadas anteriores chegamos a uma hipótese:
+
+Empresas possuem muitos dados, sistemas e indicadores, porém existe uma distância entre:
+
+"Perceber que algo está errado"
+
+e
+
+"Saber exatamente qual ação deve ser tomada primeiro, com justificativa financeira."
+
+A grande visão:
+
+Criar um motor de descoberta de oportunidades ocultas.
+
+Uma solução capaz de analisar dados existentes de uma empresa e encontrar:
+
+- dinheiro parado;
+- desperdícios;
+- gargalos;
+- riscos;
+- oportunidades de melhoria;
+
+transformando isso em:
+
+Descoberta → Impacto financeiro → Ação recomendada.
+
+Porém:
+
+NÃO queremos construir uma plataforma empresarial agora.
+
+NÃO queremos criar um ERP.
+
+NÃO queremos criar um dashboard.
+
+Queremos criar uma pequena demonstração que prove o conceito.
+
+---
+
+# Missão da Rodada 3
+
+Transformar essa ideia em um primeiro produto demonstrável.
+
+A pergunta principal:
+
+## Qual é a menor PoC que demonstra que um motor de descoberta de oportunidades funciona?
+
+Precisamos definir:
+
+- o produto;
+- a experiência;
+- os dados necessários;
+- o processamento;
+- a saída;
+- a demonstração.
+
+---
+
+# Parte 1 — Produto PoC
+
+Defina:
+
+## Nome provisório:
+
+## Frase de posicionamento:
+
+Complete:
+
+"Uma ferramenta que ajuda empresas a descobrir ______ usando ______ para gerar ______."
+
+---
+
+## Usuário inicial:
+
+Quem recebe a descoberta?
+
+Exemplos:
+
+- CFO;
+- dono da empresa;
+- diretor operacional;
+- gerente financeiro.
+
+Explique por quê.
+
+---
+
+## Primeiro domínio escolhido:
+
+Escolha apenas UM para a primeira demonstração:
+
+Exemplos:
+
+- estoque;
+- contratos;
+- clientes;
+- serviços;
+- processos.
+
+Explique por que esse domínio é o melhor primeiro laboratório.
+
+---
+
+# Parte 2 — Experiência da demonstração
+
+Imagine que temos 30 dias.
+
+Descreva a jornada:
+
+## Entrada:
+
+O usuário fornece:
+
+Quais arquivos?
+
+Quais dados mínimos?
+
+Exemplo:
+
+- Excel;
+- CSV;
+- PDF;
+- relatório exportado.
+
+---
+
+## Análise:
+
+O motor procura:
+
+Quais padrões?
+
+Quais cruzamentos?
+
+Quais perguntas responde?
+
+---
+
+## Descoberta:
+
+Qual resultado aparece?
+
+Não queremos:
+
+"Dashboard com gráficos."
+
+Queremos:
+
+"Uma descoberta executiva."
+
+Exemplo:
+
+"Encontramos R$ 850 mil presos em 12 categorias de produtos."
+
+---
+
+## Ação:
+
+A ferramenta deve recomendar:
+
+"O que fazer agora?"
+
+---
+
+# Parte 3 — O momento WOW
+
+Complete:
+
+"Quando o executivo viu a demonstração, percebeu que..."
+
+A descoberta precisa ser:
+
+- inesperada;
+- mensurável;
+- ligada a dinheiro, tempo ou risco;
+- gerar uma decisão.
+
+---
+
+# Parte 4 — Protótipo visual
+
+Descreva como seria a tela principal.
+
+Não pense em sistema completo.
+
+Pense em uma demonstração.
+
+Exemplo:
+
+Tela:
+
+Resultado encontrado:
+
+R$ X de oportunidade identificada
+
+3 maiores problemas:
+
+1.
+2.
+3.
+
+Ação recomendada:
+
+---
+
+# Parte 5 — Como construir em pequena engenharia
+
+Defina:
+
+O que precisa existir para demonstrar?
+
+Separar:
+
+## Obrigatório:
+
+O mínimo necessário.
+
+## Não necessário:
+
+Coisas que parecem legais, mas não provam valor.
+
+---
+
+# Parte 6 — Evolução
+
+Depois da PoC:
+
+Versão 1:
+Primeiro produto.
+
+Versão 2:
+Novas áreas.
+
+Versão 3:
+Visão completa do motor de descoberta.
+
+Explique a evolução pelo valor entregue.
+
+---
+
+# Parte 7 — Riscos
+
+O que pode matar essa PoC?
+
+Analise:
+
+- dados insuficientes;
+- recomendações erradas;
+- falta de confiança;
+- parecer apenas um relatório;
+- dificuldade de provar impacto.
+
+---
+
+# Parte 8 — Avaliação
+
+Dê nota de 1 a 5:
+
+Dor:
+Valor:
+Simplicidade:
+Demonstração:
+Escalabilidade:
+
+Explique.
+
+---
+
+# Instrução especial para Perplexity
+
+Sua função é validar a ideia externamente.
+
+Não crie novas ideias.
+
+Pesquise referências para esse conceito:
+
+"AI decision intelligence"
+"augmented analytics"
+"business opportunity discovery"
+"AI-powered business diagnostics"
+
+Investigue:
+
+---
+
+## 1. Existem produtos parecidos?
+
+Procure:
+
+- startups;
+- softwares;
+- plataformas;
+- consultorias.
+
+Para cada um:
+
+Nome:
+Proposta:
+Cliente:
+Preço (se disponível):
+Como funciona:
+Limitação.
+
+---
+
+## 2. Existe mercado para uma camada de inteligência acima dos dados?
+
+Analise:
+
+Empresas que já possuem:
+
+- ERP;
+- BI;
+- dashboards;
+
+mas ainda precisam de:
+
+- recomendação;
+- priorização;
+- decisão.
+
+---
+
+## 3. Quais padrões de mercado aparecem?
+
+Procure evidências de:
+
+- empresas querendo usar IA para eficiência;
+- redução de custos;
+- descoberta de oportunidades;
+- automação de decisões.
+
+---
+
+## 4. Qual seria o melhor primeiro caso de uso?
+
+Compare:
+
+- estoque;
+- contratos;
+- serviços;
+- clientes;
+- processos.
+
+Critérios:
+
+- facilidade de dados;
+- impacto financeiro;
+- velocidade de demonstração;
+- potencial comercial.
+
+---
+
+# Resultado esperado
+
+A resposta final deve entregar:
+
+"Um produto PoC pequeno, construível em poucas semanas, que prova a tese de um futuro motor de descoberta de oportunidades empresariais."
+
+Não pense como uma empresa de software gigante.
+
+Pense como um fundador tentando convencer o primeiro cliente.
+
+1. Existem produtos ou empresas semelhantes no mercado?
+Sim. O mercado de "decision intelligence" e "augmented analytics" está aquecido, com múltiplos players recebendo investimentos significativos. Abaixo, um panorama dos principais concorrentes e suas propostas:
+
+Concorrentes Diretos e Indiretos
+Empresa/Produto	Proposta	Cliente-Alvo	Financiamento	Limitação Crítica
+Pluvo	Agentes de IA que analisam modelos financeiros, avaliam premissas de forecast e entregam análises estruturadas em minutos	CFOs, equipes de FP&A de empresas em crescimento	US$ 5M (Seed, com a16z)	Focado exclusivamente em finanças; exige integração com ERP/CRM/HRIS
+Omniscient	Plataforma com agentes de IA especializados que monitoram reputação, regulação, supply chain e concorrência	Grandes organizações	US$ 4.1M (Pré-Seed)	Foco em risco externo e grandes corporações; complexo para médias empresas
+Replenit	Infraestrutura de decisão para varejo, com IA baseada em raciocínio comportamental para decisões em tempo real	Varejistas enterprise	US$ 2.5M (Pré-Seed)	Exclusivo para varejo; requer dados de cliente em tempo real
+Orca Advisor	Relatório estruturado de saúde empresarial com benchmarking e recomendações priorizadas	Pequenas e médias empresas	Lançamento recente	Abordagem de questionário estruturado, não análise de dados brutos da empresa
+ThroughPut.AI	Plataforma de decisão para supply chain que identifica capital de giro preso em estoque e recomenda realocações	Empresas industriais e de supply chain	Série B+ (Gartner-recognized)	Solução enterprise complexa; custo elevado; implementação longa
+Decipher (YC)	Agentes que monitoram sessões de usuário para detectar problemas e oportunidades de produto	Empresas de produto digital (SaaS)	Y Combinator	Focado em UX/software, não em dados financeiros/operacionais
+Sisu	Plataforma de decision intelligence que identifica drivers e padrões em datasets complexos	Empresas com grandes volumes de dados	Consolidado	Ferramenta de análise, não de priorização com recomendação de ação
+Produtos Específicos de Estoque
+InventoryIQ (Shopify): Recomendações de reabastecimento priorizadas por ROI com base no fluxo de caixa disponível — mas é restrito ao ecossistema Shopify.
+
+Lantern: Forecast de demanda para distribuidores, reduzindo excesso de estoque — foco em previsão, não em descontinuação.
+
+Taskade Dead Stock Analyzer: Análise de estoque parado com recomendações de markdown — ferramenta genérica, não um produto comercial dedicado.
+
+2. Existe uma lacuna? O que os concorrentes não resolvem?
+Sim, existe uma lacuna clara e aberta.
+
+O que os concorrentes NÃO fazem:
+Lacuna	Evidência
+Nenhum oferece um produto simples, de baixo custo, focado em priorização de descontinuação vs. recomposição para médias empresas	Pluvo e ThroughPut são soluções enterprise com implementação complexa. Orca Advisor usa questionários estruturados, não dados brutos.
+Nenhum entrega uma "resposta executiva" de uma página com impacto financeiro estimado	A maioria entrega dashboards (Tableau, Power BI, Domo) ou plataformas complexas. O mercado está migrando de dashboards para sistemas que "interpretam, explicam e agem" — mas poucos chegaram lá.
+Nenhum é acessível para a média empresa brasileira (R
+50
+M
+–
+R
+50M–R 500M)	Pluvo atende "mid-market", mas é uma plataforma financeira completa. ThroughPut é para Fortune 500.
+Nenhum prova ROI com os próprios dados do cliente em menos de 2 horas	A maioria exige semanas de integração. O mercado está pedindo soluções que gerem "insights em minutos".
+Nenhum foca em "o que fazer" em vez de "o que aconteceu"	Como observou o CEO da Pluvo: "CFOs don't need another dashboard. They need a system that actually helps them move from data to decisions faster."
+A oportunidade aberta:
+"Forward-looking analytics and BI platforms are evolving into decision intelligence systems designed not just to visualize data, but to interpret, explain, and act on it."
+
+O mercado está amadurecendo para uma camada de decisão acima dos dados. É exatamente onde um produto simples e focado em estoque pode entrar — antes que os players maiores cheguem.
+
+3. Existem sinais de demanda? Evidências externas
+Mercado em crescimento acelerado
+Indicador	Dado
+Mercado de Decision Intelligence	US
+14
+,
+8
+–
+17
+,
+8
+b
+i
+l
+h
+o
+~
+e
+s
+e
+m
+2025
+,
+d
+e
+v
+e
+n
+d
+o
+c
+h
+e
+g
+a
+r
+a
+U
+S
+14,8–17,8bilh 
+o
+~
+ esem2025,devendochegaraUS 75 bilhões até 2034 (CAGR de 14,4%–19,8%)
+Mercado de Augmented Analytics	US$ 10–20 bilhões em 2025, com CAGR de 18%–28% até 2030
+Mercado de Decision Intelligence Platforms	US$ 10–20 bilhões até 2025
+Movimentação de startups e investidores
+Pluvo levantou US$ 5M com a16z para construir exatamente uma "camada de decisão" acima dos dados
+
+Omniscient levantou US$ 4.1M para plataforma de decision intelligence
+
+Replenit levantou US$ 2.5M para decisões em tempo real no varejo
+
+Orca Advisor lançou produto de business health assessment para SMBs
+
+O que os fundadores estão dizendo (sinais de demanda)
+"CFOs don't need another dashboard. They need a system that actually helps them move from data to decisions faster." — Alex Labrèche, CEO da Pluvo
+
+"Every CFO we talk to has the data. What they don't have is the time to make sense of it before the moment passes." — Seb Fallenbuchl, COO da Pluvo
+
+"Too many business owners are making critical decisions without clear, organized insight into their business." — Jacob Schroeder, Founder da Orca Advisor
+
+"Companies had data and execution tools in spades, but no real decision intelligence." — Equipe da Replenit
+
+Tendência: o dashboard está morrendo
+A Constellation Research declarou que "a era dos dashboards está acabando". O mercado está migrando para sistemas que:
+
+Interpretam, explicam e agem sobre os dados
+
+Respondem perguntas em linguagem natural
+
+Oferecem recomendações contextuais baseadas em papel e permissões
+
+Disparam ações automaticamente
+
+A janela para um produto simples e focado é agora.
+
+4. Qual nicho parece melhor para uma primeira PoC?
+Critério	Indústria (Estoque)	Varejo	Serviços	Contratos
+Intensidade da dor	Alta (estoque = 30–50% do ativo)	Alta	Baixa	Média
+Facilidade de provar ROI	Alta (caixa liberado em reais)	Média	Baixa	Média-alta
+Facilidade de obter dados	Média (ERP já tem dados estruturados)	Alta	Baixa	Baixa (PDFs/contratos não estruturados)
+Velocidade de decisão de compra	Média (CFO tem verba)	Alta	Baixa	Baixa
+Diferenciação competitiva	Alta (poucos focam em descontinuação)	Baixa (muitos concorrentes)	Média	Média
+Conclusão: Indústria (estoque) é o melhor primeiro nicho
+Por quê:
+
+A dor é financeira e mensurável — estoque é o maior ativo circulante. Uma melhoria de 5% no giro libera caixa real.
+
+O ROI é fácil de demonstrar — "liberamos R$ X em caixa em 90 dias" é uma história que qualquer CFO entende.
+
+Os dados já existem — ERPs de médias empresas têm estoque e vendas estruturados.
+
+Há pouca concorrência direta — ThroughPut é enterprise, InventoryIQ é Shopify-only, Lantern foca em forecast.
+
+O mercado está validado — US$ 14,8B+ em decision intelligence e crescendo.
+
+Comparação com outros nichos:
+Nicho	Problema
+Contratos	Dados não estruturados (PDFs); extração é complexa; ROI menos direto
+Serviços	Dor difusa; difícil isolar impacto financeiro
+Varejo	Concorrência alta (Replenit, InventoryIQ)
+Recomendação Final para a PoC
+Construa uma PoC focada em estoque para médias empresas industriais.
+
+Justificativa externa:
+
+Mercado validado: O segmento de decision intelligence para supply chain/estoque tem players como ThroughPut.AI levantando capital e sendo reconhecidos pela Gartner.
+
+Lacuna clara: Nenhum concorrente oferece um produto simples, de baixo custo, que entregue uma "resposta executiva" de uma página com impacto financeiro — todos são plataformas complexas ou focados em visualização.
+
+Momento certo: A indústria está migrando de dashboards para sistemas de decisão. Um MVP simples e focado pode capturar esse momento antes que os players maiores cheguem às médias empresas.
+
+Sinal de demanda: Startups como Pluvo e Orca Advisor estão respondendo à mesma dor — mas em domínios diferentes. O estoque é o próximo domínio natural.
+
+Risco mitigado: Se a PoC falhar, o aprendizado é barato (2 arquivos, 30 dias). Se funcionar, o caminho para uma plataforma maior está pavimentado.
+
+AI Discovery Lab — Rodada 3: O Produto Demonstrável (PoC)Para provar a tese de que uma Inteligência Artificial pode reduzir drasticamente a distância entre a percepção de um problema e a decisão de ação com justificativa financeira, desenhamos a menor unidade de valor escalável.Afiliado ao nicho de Serviços B2B e Tecnologia, este produto foca em eliminar o over-servicing (trabalho entregue e não faturado), transformando dados frios em lucro recuperado.Parte 1 — Produto PoCNome provisório:LeakFinder AIFrase de posicionamento:"Uma ferramenta que ajuda empresas a descobrir vazamentos ocultos de margem de lucro usando um cruzamento simplificado de dados operacionais e financeiros para gerar ações imediatas de renegociação e estancamento de prejuízo com ROI garantido."Usuário inicial:O Diretor de Operações (COO) em conjunto com o CFO.Por quê? O COO vive a dor de ver a equipe sobrecarregada ("apagando incêndios") sem entender a causa raiz. O CFO sente a dor do encolhimento da margem líquida. A solução une as duas pontas: dá ao COO o argumento financeiro que ele precisa para ajustar a operação e ao CFO a visibilidade de onde o dinheiro está escorrendo.Primeiro domínio escolhido:Clientes e Serviços (Análise de Rentabilidade de Contratos)Por quê? Em empresas de serviços (agências, consultorias, software houses), o estoque é o tempo das pessoas. Os dados de tempo (tarefas/chamados) e de receita (faturamento) já nascem 100% digitais. É o laboratório perfeito porque um vazamento de margem descoberto aqui pode ser corrigido imediatamente com um e-mail de alinhamento de escopo, gerando retorno financeiro no mesmo mês.Parte 2 — Experiência da Demonstração (PoC de 30 Dias)Entrada:O usuário fornece apenas dois arquivos brutos em formato CSV que ele exporta em menos de 2 minutos de seus sistemas atuais:faturamento_mensal.csv (Lista de Clientes e o valor fixo da mensalidade/fee).timesheet_operacional.csv (Relatório bruto de horas trabalhadas por projeto/cliente ou volumetria de chamados/refações).Análise:O motor do LeakFinder AI realiza o cruzamento e procura por:Associação de Entidades: Vincula os nomes dos clientes que estão escritos de forma diferente em cada relatório (ex: "Acme S.A." vs. "Acme Corp").Métrica de Derretimento de Margem: Divide o Faturamento Real pelas Horas Gastas para encontrar a taxa horária efetiva cobrada.Filtro de Desvio Padrão: Identifica clientes que consumiram mais de 20% acima do teto de horas estimado ou que tiveram picos atípicos de refação.Descoberta:O resultado ignora gráficos bonitos e entrega uma constatação nua e crua:Descoberta Executiva: "Encontramos R$ 42.600,00 em esforço operacional não faturado concentrado em apenas 2 clientes nas últimas 4 semanas."Ação:A ferramenta entrega o plano de ação pronto:Apresenta os dados históricos mastigados provando o estouro de escopo.Disponibiliza um rascunho de e-mail customizado para o cliente, notificando-o sobre o consumo de horas extras e sugerindo a contratação de um pacote adicional ou mudança de escopo.Parte 3 — O Momento WOW"Quando o executivo viu a demonstração, percebeu que o cliente que ele considerava o 'case de sucesso' e orgulho da empresa era, na verdade, o maior ralo de dinheiro da operação, consumindo silenciosamente o triplo do tempo estimado e anulando o lucro gerado por outros três clientes menores."Parte 4 — Protótipo Visual (Tela Única da PoC)========================================================================
+                      LEAKFINDER AI // Diagnostic
+========================================================================
+
+ [ Drag & Drop Your CSVs Here: Faturamento.csv | Timesheet.csv ] -> [ ANALYZE ]
+
+------------------------------------------------------------------------
+ -> ANALYSING 42 CLIENTS... DONE.
+ -> FOUND: R$ 38.500,00 IN UNBILLED OVER-SERVICING THIS MONTH.
+------------------------------------------------------------------------
+
+Top 3 Oportunidades de Recuperação de Margem:
+
+[!] CARD 1: Cliente "Alpha Tech" // Prejuízo Estimado: R$ 18.200,00
+    • O que ocorreu: 120 horas gastas em refação de código não prevista.
+    • Taxa Horária Real caiu para R$ 45/h (Seu custo mínimo é R$ 90/h).
+    • Ação Recomendada: Acionar cláusula de retrabalho do contrato.
+    [ Botão: Gerar Notificação com Evidências ]
+
+[!] CARD 2: Cliente "Beta Varejo" // Prejuízo Estimado: R$ 14.300,00
+    • O que ocorreu: Suporte técnico atendeu 45 chamados extras além do teto.
+    • Ação Recomendada: Migrar o atendimento excedente para o time júnior.
+    [ Botão: Gerar Relatório de Atendimento ]
+
+[!] CARD 3: Cliente "Gama S.A." // Prejuízo Estimado: R$ 6.000,00
+    • O que ocorreu: Escopo estourou em 15% logo na segunda semana do mês.
+    • Ação Recomendada: Alinhamento preventivo para congelar entregas.
+    [ Botão: Ver Evidências ]
+========================================================================
+Parte 5 — Como Construir em Pequena EngenhariaObrigatório (O mínimo para provar valor):Interface simples de upload de arquivos (Drag and Drop).Mecanismo de correspondência de strings (para unificar nomes de clientes diferentes).Lógica matemática para calcular Faturamento / Horas e subtrair o custo base da empresa.Template de engenharia de prompt para traduzir a discrepância matemática em um texto acionável e executivo (Geração dos Cards e E-mails).Não necessário (Descartado na PoC):Integração em tempo real via API com CRMs ou ERPs.Gráficos, dashboards interativos ou relatórios em PDF para download.Sistema de login, cadastro de usuário ou controle de acessos (RBAC).Banco de dados persistente (os dados são processados em memória, exibidos e descartados).Parte 6 — Evolução de ProdutoVersão 1 (PoC): Upload manual de planilhas $\rightarrow$ Diagnóstico reativo de vazamento de margem do mês anterior. (Foco em Provar o ROI).Versão 2 (MVP): Conectores automáticos de um clique (ex: Bling + Toggl) $\rightarrow$ Alertas preditivos disparados no Slack/E-mail no meio do mês ("O cliente X vai estourar o escopo em 3 dias se continuar neste ritmo"). (Foco em Retenção).Versão 3 (Plataforma): Motor de Descoberta Holístico. A IA analisa o histórico operacional de entrega de toda a base para simular, prever e ditar o preço ideal de novas propostas comerciais ainda na fase de vendas. (Foco em Escala e Novo Modelo de Negócio).Parte 7 — Riscos da PoCQualidade Crítica dos Dados (Garbage In, Garbage Out): Se o time da empresa cliente preencher o timesheet de forma totalmente errada ou negligente, a IA gerará recomendações imprecisas, quebrando a confiança técnica.Barreira Psicológica do Comercial: O departamento de vendas pode tentar barrar as ações recomendadas pelo produto temendo "desgastar a relação com o cliente", impedindo que a descoberta vire ação real.Percepção de Simplicidade Extrema: O cliente olhar para a ferramenta e achar que "é apenas uma fórmula de Excel sofisticada", diminuindo a percepção de valor tecnológico se a cópia e o texto acionável da IA não forem cirúrgicos.Parte 8 — Avaliação do FundadorDor: 5/5 — Toda empresa de serviço de médio porte sofre com times exaustos, sensação de alta produtividade e lucro líquido baixo.Valor: 5/5 — O impacto é medido diretamente em dinheiro na mesa. Descobrir R$ 20 mil de prejuízo oculto paga o software instantaneamente.Simplicidade: 4/5 — Eliminar APIs e focar em uploads de arquivos reduz a engenharia a semanas, restando apenas o desafio de garantir uma boa correspondência de dados de fontes diferentes.Demonstração: 5/5 — Mostrar a um executivo o nome exato do cliente dele atrelado a uma perda financeira real em reais destrava o "Momento Wow" instantaneamente.Escalabilidade: 4/5 — O motor de cruzamento operacional-financeiro criado para serviços pode ser replicado no futuro para Estoque vs. Vendas (Varejo) ou Compras vs. Produção (Indústria).Parte 9 — Validação Externa de Mercado1. Existem produtos parecidos?O mercado se divide em três abordagens tradicionais, deixando o nosso espaço livre:Plataformas de PSA (Professional Services Automation) / ex: Kantata, Scoro, Runrun.it:Proposta: Centralizar toda a gestão de projetos, horas e faturamento em um único ecossistema.Limitação: Exigem meses de implantação, mudança cultural radical e custam caro. Elas geram gráficos para você analisar, mas não dizem proativamente qual ação tomar.Ferramentas de Augmented Analytics / ex: ThoughtSpot, Veezoo:Proposta: Camadas de BI que permitem fazer perguntas aos dados usando linguagem natural.Limitação: O usuário ainda precisa ter a iniciativa de saber o que perguntar. Se o gestor não desconfiar do cliente X, ele nunca fará a pergunta.Consultorias de Eficiência Operacional (Tradicionais):Proposta: Analistas humanos auditam as planilhas da empresa e entregam um relatório de melhorias.Limitação: Processo lento, estático e de alto custo (feito uma vez por ano).2. Existe mercado para uma camada de inteligência acima dos dados?Sim, e é uma das maiores tendências atuais. As empresas médias atingiram a fadiga de dashboards. Elas já investiram em ERPs e Looker Studio/PowerBI, mas descobriram que ter gráficos bonitos não resolve a falta de tempo dos gestores para analisá-los. O mercado demanda soluções focadas em Decision Intelligence: ferramentas que assumem o trabalho de mineração e entregam a decisão priorizada por impacto financeiro.3. Padrões de mercado identificadosObsessão por Margem: Em mercados de tecnologia e serviços mais maduros e competitivos, o foco mudou de "crescimento a qualquer custo" para "eficiência operacional e defesa de margem".Adoção de Micro-IAs Acionáveis: Ferramentas de IA com escopo ultra-reduzido e focado em ROI direto (como otimizadores de gastos com cloud ou auditores de contratos) possuem taxas de conversão e adoção muito superiores a "plataformas corporativas genéricas".4. Por que este caso de uso é o melhor ponto de partida?Ao comparar com os domínios de Estoque ou Processos Industriais, o domínio de Serviços B2B (Rentabilidade de Contratos) vence a corrida da PoC:Não exige sensores físicos (IoT) ou dados complexos de supply chain.A tomada de decisão depende de poucas pessoas (geralmente o COO ou o dono), tornando o ciclo de fechamento comercial e teste da solução extremamente veloz.O retorno financeiro da ação recomendada é visível no próximo ciclo de faturamento da empresa.
+Nota: pulo a "Instrução especial para Perplexity" — respondendo as Partes 1-8.
+Parte 1 — Produto PoC
+Nome provisório: Caixa Oculto
+Frase de posicionamento: "Uma ferramenta que ajuda empresas a descobrir capital parado em estoque usando cruzamento de dados de venda e inventário para gerar liberação de caixa imediata."
+Usuário inicial: dono da empresa ou diretor operacional. Escolho esse par (não o CFO isolado) porque é quem tem autoridade para decidir rápido sobre uma ação de estoque — liquidar, renegociar, parar de comprar — sem depender de outro departamento aprovar. O CFO entra depois, quando o produto evolui para monitoramento contínuo e justificativa formal de caixa.
+Primeiro domínio escolhido: Estoque.
+Por quê esse é o melhor primeiro laboratório:
+
+é o domínio onde o dado é mais simples de obter (dois arquivos: estoque atual e histórico de vendas) — qualquer empresa com operação física tem isso pronto para exportar;
+o cálculo que gera a descoberta (giro x valor parado) é objetivo, não interpretativo — não depende de julgamento subjetivo do "certo" e "errado", o que reduz risco de recomendação errada;
+o resultado é imediatamente traduzível em R$, sem etapa de tradução adicional — diferente de contratos (exige leitura jurídica) ou processos (exige mapeamento qualitativo);
+contratos e processos são domínios mais ricos, mas exigem dado não-estruturado (texto, entrevista) — isso aumenta o tempo de construção da PoC sem aumentar a clareza da demonstração.
+
+Parte 2 — Experiência da demonstração
+Entrada: duas planilhas (Excel ou CSV) — estoque atual (produto, quantidade, valor unitário) e vendas dos últimos 6-12 meses (produto, quantidade vendida por mês). Nada de PDF ou integração de sistema nessa fase.
+Análise: o motor calcula giro por item (vendas ÷ estoque médio), classifica itens por combinação de baixo giro + alto valor imobilizado, agrupa por categoria quando possível, e responde a uma pergunta central: "onde está o dinheiro que não está girando?"
+Descoberta: uma frase executiva, não um gráfico — "Encontramos R$ 850 mil parados em 12 categorias de produtos, sendo R$ 310 mil concentrados em apenas 3 itens que não vendem há mais de 6 meses."
+Ação: recomendação direta e específica — "Liquide ou renegocie estes 3 itens primeiro: isso libera R$ 310 mil em até 60 dias. Revise a política de compra dessas categorias antes do próximo pedido."
+Parte 3 — Momento WOW
+"Quando o executivo viu a demonstração, percebeu que o problema de caixa que vinha discutindo há meses com o financeiro — buscando linha de crédito, cortando outras despesas — já estava resolvido dentro da própria empresa, parado em uma prateleira, e ninguém tinha olhado por esse ângulo."
+Parte 4 — Protótipo visual
+CAIXA OCULTO
+
+R$ 850.000 de capital parado identificado
+
+Os 3 maiores problemas:
+1. Categoria "Linha X" — R$ 310 mil parados, giro zero há 6 meses
+2. Categoria "Linha Y" — R$ 240 mil parados, giro muito abaixo da média
+3. Categoria "Linha Z" — R$ 180 mil parados, excesso de compra recente
+
+Ação recomendada:
+Liquidar ou renegociar Linha X primeiro — maior impacto, menor risco.
+Revisar política de compra antes do próximo pedido nas 3 categorias.
+
+[Ver detalhamento completo]
+Uma tela, uma resposta, um botão para detalhar — sem navegação, sem filtro, sem exploração livre.
+Parte 5 — Pequena engenharia
+Obrigatório:
+
+upload de dois arquivos simples (estoque + vendas);
+cálculo de giro e valor parado por item/categoria;
+ordenação por impacto financeiro;
+geração da frase executiva + lista dos 3 maiores problemas;
+recomendação textual de ação.
+
+Não necessário:
+
+login/multiusuário;
+histórico de análises anteriores;
+gráficos interativos ou dashboard exploratório;
+integração direta com ERP;
+edição de dados dentro da ferramenta;
+qualquer camada de "conversar com a IA" — a PoC entrega uma resposta, não abre um chat.
+
+Parte 6 — Evolução
+Versão 1: diagnóstico pontual de estoque parado a partir de planilha — prova que o motor encontra dinheiro escondido.
+Versão 2: expansão para novos domínios com a mesma lógica (contratos com reajuste não aplicado, inadimplência de clientes, gargalos de processo) — prova que o motor não é específico de estoque, é um método replicável de "achar dinheiro/risco escondido".
+Versão 3: motor de priorização entre domínios — não só "achamos isso no estoque" e "achamos aquilo em contratos", mas "entre todas as oportunidades encontradas na empresa, esta é a ordem de prioridade por impacto e facilidade de execução" — a visão completa de motor de descoberta de oportunidades.
+A evolução é por amplitude de domínio primeiro, depois por inteligência de priorização entre domínios — nunca por complexidade de interface.
+Parte 7 — Riscos
+
+Dados insuficientes: se a empresa não tem histórico de vendas organizado por item, o cálculo de giro fica fraco ou impossível — esse é o risco mais provável de travar a demonstração.
+Recomendação errada: um item de baixo giro pode ser insumo estratégico guardado de propósito (ex: peça de reposição rara) — sem esse contexto, a recomendação de liquidar pode ser tecnicamente correta no cálculo mas errada no negócio, o que destrói confiança rapidamente.
+Falta de confiança: decisão de liquidar estoque é sensível; sem explicação clara do "porquê" (não só o "quanto"), o executivo hesita em agir.
+Parecer apenas um relatório: se a saída não vier com uma recomendação de ação clara, vira "mais uma curva ABC", que já existe em qualquer ERP — a diferença tem que estar visível na tela, não só implícita.
+Dificuldade de provar impacto real: "R$ parados" é diferente de "R$ recuperados" — a PoC prova a descoberta, mas não prova, sozinha, que a ação vai gerar o caixa prometido; isso só se prova com um caso real de acompanhamento.
+
+Parte 8 — Avaliação
+
+Dor: 4 — real e recorrente, mas não sempre urgente sem aperto de caixa ativo.
+Valor: 5 — impacto direto em R$, sem necessidade de tradução.
+Simplicidade: 5 — dois arquivos, cálculo objetivo, sem dependência de dado não-estruturado.
+Demonstração: 5 — resultado cabe em uma frase e uma tela, entendível em minutos por qualquer executivo.
+Escalabilidade: 4 — caminho claro para novos domínios e depois para priorização entre eles, mas cada novo domínio exige validar se o mesmo padrão simples de cálculo se aplica.
+
+A menor PoC que melhor prova a tese é uma descoberta executiva de capital parado em estoque para empresas médias de varejo leve, distribuição ou indústria leve. Isso funciona porque o mercado já aceita software de otimização de inventário, mas ainda existe espaço para uma camada mais simples e mais direta de “oportunidade financeira detectada”.
+
+Produto PoC
+Nome provisório: Capital Encaixado.
+
+Frase de posicionamento: uma ferramenta que ajuda empresas a descobrir capital preso em estoque e itens de baixa rotação usando dados já exportados do ERP para gerar uma oportunidade financeira priorizada.
+
+Usuário inicial: CFO, gerente financeiro ou diretor de operações em empresa média, porque essa pessoa sente o custo do capital imobilizado e costuma ter poder para agir.
+
+Quem paga: CFO, COO ou dono da empresa, dependendo do porte; em empresas médias, a dor financeira e a decisão normalmente convergem mais rápido do que em grandes corporações.
+
+Primeiro domínio: estoque, porque é onde a dor é concreta, o impacto é mensurável e a demonstração pode ser feita com pouca fricção de dados.
+
+Por que esse nicho
+A dor é forte porque estoque parado vira caixa travado, risco de obsolescência e, em alguns casos, perda por desconto ou descarte. Existe dinheiro envolvido de forma fácil de explicar para executivo: quanto está imobilizado, quanto pode ser liberado e o que precisa ser feito primeiro.
+
+Esse problema ainda não está totalmente resolvido porque as soluções atuais costumam focar planejamento, previsão e reposição; menos frequente é a proposta de “descobrir a oportunidade escondida” em linguagem executiva e com pouca configuração.
+
+Uma empresa compraria isso porque quer liberar caixa e reduzir desperdício sem iniciar um projeto longo de transformação.
+
+Menor demonstração
+Entrada: uma planilha CSV ou Excel exportada do ERP com SKU, estoque atual, custo unitário, vendas mensais e data de última movimentação.
+
+Análise: o motor procura itens sem giro, queda de velocidade, excesso em relação à demanda recente e concentração de valor em poucos SKUs.
+
+Saída: uma descoberta executiva curta, por exemplo: “Encontramos R$ 850 mil em capital parado em 14 SKUs e três categorias explicam 72% do excesso; reduzir compra e liquidar parte do estoque pode liberar caixa em 30 dias”.
+
+Momento wow
+“Quando o executivo viu a demonstração, percebeu que havia uma concentração inesperada de caixa preso em poucas categorias, algo que não aparecia como prioridade no dia a dia.”
+A força do wow está em ser inesperado, mensurável e imediatamente ligado a uma ação prática: reduzir compra, liquidar, remanejar ou renegociar. Isso é o tipo de descoberta que pode mudar decisão sem exigir mudança cultural profunda.
+
+Tela principal
+A tela principal deve parecer uma página executiva, não um painel analítico.
+Ela teria algo como:
+
+Resultado: “R$ X de capital parado identificado.”
+
+Top 3 causas: itens sem giro, excesso de cobertura, queda de demanda.
+
+Impacto estimado: caixa liberável, risco evitado, prazo de ação.
+
+Próxima ação recomendada: liquidar, parar compra ou transferir estoque.
+
+Construção pequena
+Obrigatório: planilha de entrada, leitura simples dos campos, cálculo de oportunidade, ranking dos maiores excessos e recomendação textual acionável.
+
+Não necessário: dashboards completos, múltiplos módulos, integração nativa com ERP, automação de pedidos, previsão sofisticada ou comparações intermináveis de cenário. Tudo isso pode existir depois, mas não prova a tese agora.
+
+Evolução
+Versão 1: detectar capital preso em estoque e sugerir ação prioritária.
+
+Versão 2: expandir para oportunidades de margem e eficiência em compras, reposição e movimentação entre unidades.
+
+Versão 3: virar um motor de descoberta de oportunidades empresariais em contratos, clientes, processos e risco, mantendo a lógica “descoberta → impacto → ação”.
+
+Hipóteses
+Mercado: empresas médias realmente pagam por uma descoberta executiva de capital parado, e não apenas por um software de controle?
+
+Usuário: CFO/COO/dono de empresa sente essa dor com urgência suficiente?
+
+Valor: a descoberta leva a ação concreta em pouco tempo?
+
+Produto: poucos dados exportados já bastam para uma demonstração convincente?
+
+Riscos
+O maior risco é parecer um software de inventário comum, já que o mercado de otimização de estoque está ativo e com players como Netstock, Peak, EazyStock, Intuendi, Analyticalways e outros.
+
+Outro risco é o cálculo de oportunidade não ser confiável o bastante para um executivo agir. Se a recomendação não vier com lógica simples e clara, ela vira só relatório bonito.
+
+Também há risco de o problema não ser urgente o suficiente em empresas pequenas ou de ser complexo demais em grandes empresas, onde governança e integrações pesam mais.
+
+Avaliação
+Dor: 5/5. Caixa preso e estoque parado são dores diretas e fáceis de reconhecer.
+
+Valor: 5/5. O impacto é financeiro e mensurável.
+
+Simplicidade: 4/5. A PoC cabe em poucos dados exportados.
+
+Demonstração: 5/5. Um executivo entende o valor em minutos.
+
+Escalabilidade: 4/5. Começa no estoque e pode crescer para outros domínios.
+
+Parecer final
+Existe oportunidade real? Parcialmente, mas forte o suficiente para uma PoC. O mercado já existe, porém a maior parte das soluções atuais está mais próxima de previsão e otimização do que de descoberta executiva simples.
+
+Melhor primeiro produto: uma PoC de identificação de capital parado em estoque para empresas médias.
+
+Primeira hipótese a validar: o comprador valoriza mais “descobrir rapidamente caixa escondido” do que “melhorar gestão de estoque”.
+
+Risco principal: competir com ferramentas maduras sem uma mensagem diferencial clara, virando apenas mais um produto de inventário.

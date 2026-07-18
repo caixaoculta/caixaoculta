@@ -1,0 +1,998 @@
+# Prompt para consulta de arquitetura — Projeto "Caixa Oculto"
+
+> Cole este prompt inteiro em qualquer IA (GPT, Perplexity, Gemini etc.). Ele é autocontido — não precisa de nenhum contexto anterior da conversa.
+
+---
+
+## CONTEXTO DO PROJETO
+
+Estou construindo uma PoC (prova de conceito) chamada **"Caixa Oculto"**.
+
+**Problema que resolve:** empresas médias têm capital parado em estoque de baixo giro, mas não conseguem identificar, priorizar e justificar financeiramente onde esse capital está — mesmo tendo os dados. O produto não gera insight genérico (isso já existe em qualquer BI); a dor central é **priorização com justificativa financeira**.
+
+**Quem usa/paga:** dono da empresa ou diretor operacional de uma empresa média com operação segmentável (múltiplas lojas, linhas de produto, categorias). Decide rápido porque tem autoridade direta sobre a ação recomendada (liquidar, renegociar, ajustar compra).
+
+**Entrada de dados:** duas planilhas (CSV/XLS) que a empresa já exporta do sistema atual:
+- Estoque atual: produto, SKU, quantidade, custo, valor, última movimentação.
+- Vendas históricas: produto, quantidade vendida por mês (6–12 meses).
+
+**Processamento:** regras determinísticas, não IA generativa — cálculo de giro por item (vendas ÷ estoque médio), identificação de baixo giro + alto valor imobilizado, agrupamento por categoria, ranking por impacto financeiro.
+
+**Saída:** uma "descoberta executiva" em texto claro (não dashboard) + ranking dos maiores problemas + ação recomendada específica por item, com o cálculo por trás visível e legível por um usuário não-técnico.
+
+**Princípio arquitetural inegociável do projeto:** separar **cálculo** (determinístico, auditável, sustenta confiança do usuário numa decisão sensível como liquidar estoque) de **comunicação** (linguagem natural, gerada por IA só na etapa final, que traduz o resultado já calculado — nunca decide sozinha o que é prioridade). As duas responsabilidades nunca se misturam no mesmo bloco de código.
+
+**Evolução planejada (não construir agora, só não travar o caminho):**
+- V1 (agora): módulo único de Estoque, diagnóstico pontual, upload manual, resposta única.
+- V2: 1–2 domínios novos (ex: contratos com reajuste não aplicado, inadimplência de clientes) usando a mesma arquitetura de camadas, mais conexão recorrente (não só upload pontual) — o que exige comparar análises no tempo.
+- V3: camada de síntese entre múltiplos módulos/domínios, ponderando descobertas diferentes entre si.
+
+**Riscos já identificados e ainda sem decisão fechada:**
+1. Dado sujo/inconsistente pode travar a normalização — maior risco técnico prático da PoC.
+2. Item de baixo giro pode ser insumo estratégico guardado de propósito — sem esse contexto, a recomendação de liquidar é tecnicamente correta mas errada no negócio.
+3. Falta de rastreabilidade do cálculo pode quebrar a confiança do usuário na recomendação.
+
+---
+
+## O QUE PRECISO DE VOCÊ
+
+Não preciso de motivação nem validação da ideia — o problema e o público já estão validados em rodadas anteriores. Preciso de rigor técnico e disposição para apontar falhas na proposta abaixo, inclusive discordando dela quando fizer sentido.
+
+Responda às perguntas organizadas nos três blocos abaixo. Pode ser direto e técnico; não precisa reexplicar o contexto de volta pra mim.
+
+### Bloco 1 — Normalização de dados sujos
+
+1. Qual estratégia de mapeamento de colunas é mais robusta para planilhas de ERPs distintos, sem exigir configuração manual do usuário: heurística por nome de coluna, heurística por tipo/formato de dado, ou um LLM fazendo o mapeamento com confirmação humana antes de rodar o cálculo? Compare as três.
+2. Existe um padrão conhecido de "schema de confiança" (marcar cada coluna mapeada com um score de certeza) usado em ferramentas de ETL leve voltadas a dado de PME/empresa média? Se sim, quais?
+3. O que deveria acontecer quando o parser não consegue mapear colunas com confiança suficiente: travar o processo, pedir mapeamento manual ao usuário, ou seguir com um subconjunto de dados e avisar quais linhas/colunas foram ignoradas? Qual dessas opções (ou combinação) você recomendaria para uma V1 de PoC, e por quê?
+
+### Bloco 2 — Armazenamento do resultado estruturado
+
+4. Dado que a V2 vai exigir comparação de análises no tempo (monitoramento recorrente), qual o schema mínimo de "resultado de análise" hoje que evita migração pesada quando entrar o segundo domínio?
+5. Vale a pena já modelar "item analisado" como entidade própria (mesmo sem UI para isso na V1), separada de "análise" como evento, para preparar histórico sem overengineering agora? Justifique a favor e contra.
+
+### Bloco 3 — Modularidade e versionamento de domínios
+
+6. Qual o padrão mais simples para garantir que o módulo de Estoque e um futuro módulo (ex: inadimplência de clientes) não compartilhem lógica de cálculo por acidente, mas ainda assim alimentem a mesma camada de síntese com um formato de saída comum?
+7. Existe uma interface mínima ("contrato") que todo módulo de domínio deveria implementar desde a V1 — mesmo havendo um módulo só hoje — para não travar a V2? Se sim, esboce os campos/métodos mínimos desse contrato.
+
+### Bloco 4 — Produto (não só engenharia)
+
+8. Sobre o risco do "item estratégico guardado de propósito": você recomendaria resolver isso na V1 com um campo simples de "não considerar este item", ou com um disclaimer explícito na saída avisando que a análise não considera contexto estratégico? Ou as duas coisas? Justifique considerando o objetivo de uma PoC ser rápida de validar sem comprometer a confiança do primeiro cliente real.
+
+---
+
+## FORMATO DA RESPOSTA
+
+Responda bloco por bloco, na ordem acima. Onde houver mais de uma opção viável, indique sua recomendação e o motivo — não apenas liste alternativas sem posição.
+
+
+Bloco 1 — Normalização de dados sujos
+1. Qual estratégia de mapeamento de colunas é mais robusta?
+Recomendação: heurística por nome de coluna + tipo/formato de dado, com fallback para LLM apenas em casos de baixa confiança, sempre com confirmação humana antes do cálculo.
+
+Comparação das três:
+
+Estratégia	Vantagens	Desvantagens	Recomendação para V1
+Heurística por nome de coluna	Rápida, zero custo, auditável, funciona para 80% dos casos (ex: "SKU", "Produto", "Quantidade", "Valor")	Quebra com sinônimos ("Código" vs "ID", "Preço" vs "Valor Unitário")	✅ Base principal — use um dicionário de sinônimos curado manualmente para os nomes mais comuns de ERPs brasileiros
+Heurística por tipo/formato	Identifica colunas numéricas, datas, textos; útil como validação cruzada	Não distingue "preço" de "quantidade" (ambos são números)	✅ Camada de validação — use para confirmar que o tipo do dado mapeado é compatível com o esperado
+LLM fazendo mapeamento	Alta flexibilidade semântica; entende "Valor do Produto" e "Preço Unitário" como sinônimos	Custo por chamada; latência; inconsistência; caixa-preta; não auditável	⚠️ Fallback — use apenas quando a confiança combinada das heurísticas for baixa (< 70%)
+A ferramenta infermap é um exemplo de engine que combina múltiplos "scorers" (heurísticas) e entrega uma pontuação de confiança por mapeamento, com raciocínio legível por humanos — exatamente o modelo que você deve seguir.
+
+Fluxo prático para a V1:
+
+Tenta mapear por nome de coluna (dicionário de sinônimos).
+
+Valida com tipo de dado (ex: coluna mapeada como "quantidade" deve ser inteiro; "valor" deve ser decimal).
+
+Se confiança > 90% → mapeia automaticamente.
+
+Se confiança entre 70% e 90% → mapeia e marca para revisão humana.
+
+Se confiança < 70% → chama LLM para sugerir mapeamento, mas sempre pede confirmação humana.
+
+2. Existe um padrão conhecido de "schema de confiança"?
+Sim. O padrão mais comum é o de confidence score por campo mapeado, com os seguintes elementos:
+
+Score numérico (0–1 ou 1–5): indica a certeza do mapeamento.
+
+Breakdown por fonte de evidência: cada heurística ou "scorer" contribui com uma nota parcial, permitindo rastrear por que aquele score foi atribuído.
+
+Human-readable reasoning: explicação em linguagem natural do porquê aquele mapeamento foi sugerido.
+
+Ferramentas como infermap (npm) e schema-mind-ai (GitHub) implementam exatamente esse padrão. Além disso, bibliotecas de data profiling como dataprof avaliam qualidade dos dados contra padrões ISO, o que pode ser usado como camada adicional de confiança.
+
+Para o "Caixa Oculto", o schema mínimo de confiança por coluna mapeada seria:
+
+json
+{
+  "targetField": "quantidade_estoque",
+  "sourceColumn": "Qtd. Atual",
+  "confidenceScore": 0.92,
+  "evidence": [
+    {"scorer": "column_name_match", "score": 0.95, "reason": "matched 'Qtd.' to 'quantidade'"},
+    {"scorer": "data_type_match", "score": 0.89, "reason": "column contains integers"}
+  ],
+  "requiresHumanReview": false
+}
+3. O que fazer quando o parser não consegue mapear com confiança suficiente?
+Recomendação para V1: siga com um subconjunto de dados, mapeie o que for possível, e avise claramente o usuário sobre o que foi ignorado — com um caminho explícito para corrigir manualmente.
+
+Justificativa:
+
+Opção	Vantagem	Desvantagem	Recomendação
+Travar o processo	Força o usuário a resolver	Usuário abandona; PoC morre	❌ Não
+Pedir mapeamento manual	Dá controle ao usuário	Interrompe o fluxo; usuário pode não saber o que fazer	⚠️ Use apenas como fallback final
+Seguir com subconjunto + aviso	Mantém o fluxo; entrega valor parcial; gera confiança	Pode perder dados relevantes	✅ Recomendado para V1
+A prática recomendada em ETL é: quando um parser encontra dados que não correspondem ao esquema esperado, ele deve carregar o que consegue e gerar avisos sobre dados não processados. Isso é particularmente importante para uma PoC, onde o objetivo é demonstrar valor, não ser perfeito.
+
+Fluxo prático:
+
+Processa todas as colunas que foram mapeadas com confiança ≥ 70%.
+
+Ignora colunas com confiança < 70% (e registra quais foram ignoradas).
+
+Gera um relatório de "colunas ignoradas" com a razão (ex: "Coluna 'Obs' não foi mapeada — não reconhecemos este campo").
+
+Oferece um botão/link para "revisar mapeamento" onde o usuário pode corrigir manualmente e reprocessar.
+
+O resultado final inclui um aviso: "Esta análise considerou X% das colunas fornecidas. Y colunas foram ignoradas. Clique aqui para revisar."
+
+Isso segue o princípio de "user-fixable error": identifica a linha/coluna afetada, explica o que era esperado versus o que foi encontrado, e sugere o próximo passo.
+
+Bloco 2 — Armazenamento do resultado estruturado
+4. Schema mínimo de "resultado de análise" para evitar migração pesada na V2
+Schema mínimo recomendado para a tabela/coleção de analysis_results:
+
+json
+{
+  "analysisId": "uuid",
+  "domain": "inventory",          // ou "contracts", "receivables" na V2
+  "runTimestamp": "ISO datetime",
+  "inputMetadata": {
+    "files": ["estoque.csv", "vendas.csv"],
+    "rowCount": 1523,
+    "columnsMapped": 6,
+    "columnsIgnored": 2
+  },
+  "findings": [
+    {
+      "findingId": "uuid",
+      "category": "high_impact_low_turnover",  // tipo de descoberta
+      "itemIdentifier": "SKU-12345",            // identificador do item analisado
+      "itemName": "Produto X",
+      "financialImpact": 850000.00,             // em reais
+      "impactMetric": "capital_imobilizado",    // métrica usada
+      "recommendedAction": "liquidar",          // ação sugerida
+      "calculationDetails": {                   // rastreabilidade
+        "turnover": 0.3,
+        "daysSinceLastMove": 180,
+        "stockValue": 850000.00
+      },
+      "confidence": 0.95
+    }
+  ],
+  "summary": {
+    "totalOpportunityValue": 2850000.00,
+    "topFindings": ["findingId1", "findingId2"],
+    "executiveSummary": "Texto gerado na camada de comunicação"
+  },
+  "version": "1.0"
+}
+Por que este schema é mínimo e evolutivo:
+
+domain permite discriminar estoque, contratos, inadimplência etc. sem mudar a estrutura.
+
+findings é um array de objetos com estrutura fixa — qualquer domínio novo produz findings com os mesmos campos obrigatórios.
+
+calculationDetails é um objeto flexível (JSON) que pode armazenar detalhes específicos de cada domínio sem exigir migração.
+
+version permite evoluir o formato sem quebrar leitores antigos.
+
+5. Vale a pena modelar "item analisado" como entidade própria na V1?
+Recomendação: NÃO na V1. Modele como um campo dentro de findings (como itemIdentifier e itemName). Espere até a V2 para extrair para uma entidade própria.
+
+Justificativa a favor e contra:
+
+Argumento
+A favor	Prepararia o terreno para histórico e rastreabilidade; permitiria vincular múltiplas análises ao mesmo item; é a abordagem "correta" de modelagem relacional
+Contra	Overengineering para V1 — você não tem UI para gerenciar itens, não tem atualização de cadastro, não tem deduplicação de SKUs entre arquivos diferentes. Você vai gastar tempo modelando uma entidade que, na prática, só será usada para armazenar o SKU que já veio da planilha.
+Decisão: Mantenha o itemIdentifier como string dentro de findings na V1. Quando chegar a V2 e você precisar comparar análises no tempo (ex: "o SKU-12345 apareceu como problema em 3 meses consecutivos"), você pode:
+
+Criar uma tabela items com itemId, domain, externalId (o SKU), name, etc.
+
+Adicionar um campo itemId (referência) em findings.
+
+Fazer uma migração simples que popula items a partir dos itemIdentifier existentes.
+
+Isso é um refatoramento barato e não justifica a complexidade antecipada na V1.
+
+Bloco 3 — Modularidade e versionamento de domínios
+6. Padrão mais simples para evitar compartilhamento acidental de lógica entre domínios
+Recomendação: use o padrão de "módulo por domínio com contrato explícito", onde cada domínio é um pacote/diretório isolado com suas próprias regras de cálculo, e a única coisa compartilhada é a estrutura de saída (o finding).
+
+Estrutura de diretórios:
+
+text
+src/
+  domains/
+    inventory/
+      parser.py        # lógica específica de parsing para estoque
+      calculator.py    # regras de giro, capital imobilizado, etc.
+      findings.py      # transforma resultado em array de findings
+      schema.py        # define as colunas esperadas para este domínio
+    contracts/
+      parser.py        # futuro
+      calculator.py    # futuro
+    shared/
+      finding.py       # definição da estrutura Finding (contrato)
+      output_formatter.py  # camada de comunicação (traduz findings para texto)
+Regra de ouro: nenhum módulo de domínio importa função de cálculo de outro domínio. Cada domínio é responsável por:
+
+Mapear suas colunas de entrada.
+
+Executar seus cálculos específicos.
+
+Produzir um array de Finding (mesmo formato).
+
+A camada de síntese (V3) só enxerga os arrays de Finding — ela não sabe nem precisa saber como cada domínio calculou.
+
+7. Interface mínima ("contrato") que todo módulo de domínio deve implementar desde a V1
+Sim, defina um contrato desde a V1 — mesmo com um módulo só. Isso é barato e evita retrabalho na V2.
+
+Contrato mínimo (em formato de interface conceitual):
+
+python
+class DomainModule:
+    # Metadados
+    domain_name: str           # "inventory"
+    required_columns: List[str]  # ["sku", "quantidade", "valor", "ultima_movimentacao", ...]
+    optional_columns: List[str]  # ["categoria", "fornecedor", ...]
+
+    # Métodos
+    def parse_and_validate(input_files: dict) -> ParsedData:
+        """Recebe os arquivos brutos, mapeia colunas, valida, retorna dados estruturados.
+           Lança exceção com erro legível se falhar."""
+        pass
+
+    def calculate(parsed_data: ParsedData) -> List[Finding]:
+        """Executa a lógica de cálculo específica do domínio.
+           Retorna um array de Findings com o formato padronizado."""
+        pass
+
+    def get_confidence() -> float:
+        """Retorna a confiança global da análise (ex: baseada na % de colunas mapeadas)."""
+        pass
+Campos mínimos do Finding (contrato de saída):
+
+json
+{
+  "id": "uuid",
+  "domain": "inventory",
+  "category": "high_value_low_turnover",
+  "itemIdentifier": "SKU-12345",
+  "itemName": "Produto X",
+  "financialImpact": 850000.00,
+  "impactMetric": "capital_imobilizado",
+  "recommendedAction": "liquidar",
+  "actionDetails": "Liquidar estoque ou negociar devolução com fornecedor",
+  "calculationDetails": {},
+  "confidence": 0.95
+}
+Com esse contrato, a V2 pode adicionar o módulo de "contratos" e a V3 pode fazer síntese entre domínios sem alterar nenhum dos módulos existentes.
+
+Bloco 4 — Produto (não só engenharia)
+8. Como resolver o risco do "item estratégico guardado de propósito"?
+Recomendação: faça as duas coisas — campo de exclusão + disclaimer — mas com ênfases diferentes.
+
+Abordagem	Vantagem	Desvantagem	Recomendação para V1
+Campo "não considerar este item"	Dá controle ao usuário; resolve o problema na raiz	Requer UI; o usuário precisa saber antes da análise quais itens são estratégicos	✅ Inclua, mas como funcionalidade simples (ex: upload de uma lista de SKUs a ignorar)
+Disclaimer na saída	Não exige UI; é honesto	Não resolve o problema; o usuário ainda pode liquidar algo estratégico	✅ Inclua, mas como camada de segurança, não como solução principal
+Justificativa para a V1:
+
+O objetivo de uma PoC é provar valor rapidamente sem comprometer a confiança do primeiro cliente. Se você entrega uma recomendação para liquidar um item que o cliente sabe ser estratégico, ele perde a confiança na ferramenta — e a PoC morre.
+
+Implementação prática para V1:
+
+Antes da análise: permita que o usuário faça upload de uma lista de exclusão (um CSV com SKUs a ignorar) ou marque checkboxes na interface.
+
+Durante a análise: o módulo de cálculo filtra esses SKUs antes de rodar as regras.
+
+Na saída: inclua um disclaimer padronizado no rodapé do relatório:
+
+"Esta análise considera apenas dados quantitativos de giro e valor imobilizado. Recomendamos validar com a equipe operacional se algum item listado possui importância estratégica (ex: insumo crítico, obrigação contratual) antes de tomar qualquer decisão."
+
+Por que os dois:
+
+O campo de exclusão resolve o problema de fato para o usuário que sabe o que está fazendo.
+
+O disclaimer protege você (e o usuário) contra o caso em que ele não sabia que um item era estratégico — e evita que ele siga a recomendação cegamente.
+
+Essa abordagem equilibra velocidade de validação (a PoC não trava por causa de um edge case) com construção de confiança (o usuário vê que a ferramenta é humilde sobre suas limitações).
+
+Bloco 1 — Normalização de dados sujos
+1. Estratégia de mapeamento de colunas
+
+Minha recomendação para a PoC é uma abordagem híbrida em três etapas.
+
+Estratégia	Vantagens	Limitações	Recomendação
+Heurística por nome	Simples, rápida, auditável	Falha com nomes personalizados ("Saldo Atual", "Qtd Disp.")	Deve ser a primeira tentativa
+Heurística por tipo/estatística	Funciona mesmo quando os nomes são ruins	Ambiguidade (custo × preço, SKU × código interno)	Segunda camada
+LLM	Excelente para casos ambíguos	Não é determinístico, custo, depende de confirmação	Apenas como assistente de mapeamento, nunca como decisão final
+
+A arquitetura recomendada seria:
+
+Upload
+
+↓
+
+Leitura do arquivo
+
+↓
+
+Mapeamento por nomes
+
+↓
+
+Ainda existe dúvida?
+
+↓
+
+Mapeamento por características dos dados
+
+↓
+
+Ainda existe dúvida?
+
+↓
+
+LLM sugere
+
+↓
+
+Usuário confirma
+
+↓
+
+Schema validado
+
+↓
+
+Motor de cálculo
+
+O LLM nunca entrega diretamente para o cálculo.
+
+Ele apenas propõe um mapeamento.
+
+Isso preserva o princípio arquitetural do projeto.
+
+2. Schema de confiança
+
+Sim.
+
+Essa ideia existe em diversos produtos de integração de dados, embora nem sempre com exatamente esse nome.
+
+Exemplos de conceitos semelhantes:
+
+Confidence Score
+Match Confidence
+Field Confidence
+Schema Matching Score
+Column Match Probability
+
+Ferramentas de integração e preparação de dados costumam atribuir probabilidades ao reconhecimento de campos.
+
+Para a PoC eu faria algo extremamente simples.
+
+Campo encontrado:
+
+quantidade
+
+Confiança:
+0.98
+
+Motivo:
+nome semelhante ("Qtd")
+
+------------
+
+Campo:
+
+última movimentação
+
+Confiança:
+0.63
+
+Motivo:
+nome incompatível
+formato de data válido
+
+Depois definir três faixas.
+
+>=95%
+
+Aceita automaticamente
+
+------------
+
+80–95%
+
+Solicita confirmação
+
+------------
+
+<80%
+
+Não executa
+
+Isso cria rastreabilidade desde o primeiro dia.
+
+3. Quando não houver confiança suficiente?
+
+Eu não seguiria com dados parcialmente compreendidos.
+
+Isso gera exatamente o tipo de erro que destrói a confiança.
+
+Minha recomendação para V1:
+
+Obrigatórios
+SKU
+Quantidade
+Custo
+Última movimentação
+Histórico de vendas
+
+Se algum deles não puder ser identificado:
+
+→ interromper.
+
+Mostrar:
+
+Não conseguimos identificar a coluna
+"Última movimentação".
+
+Encontramos três candidatos:
+
+Movimento
+Data Mov.
+Últ. Entrada
+
+Escolha qual corresponde.
+
+Para campos opcionais:
+
+Pode seguir.
+
+Exemplo:
+
+Categoria
+
+Fornecedor
+
+Marca
+
+Apenas avisar que serão ignorados.
+
+Essa combinação oferece um bom equilíbrio entre robustez e simplicidade.
+
+Bloco 2 — Armazenamento do resultado estruturado
+4. Schema mínimo
+
+Eu evitaria armazenar apenas texto.
+
+O texto deve ser derivado.
+
+Armazenaria algo próximo disso.
+
+Analysis
+
+id
+
+empresa
+
+dominio
+
+versao_motor
+
+data_execucao
+
+status
+
+------------
+
+Finding
+
+id
+
+analysis_id
+
+entity_type
+
+entity_id
+
+categoria
+
+tipo
+
+impacto_financeiro
+
+prioridade
+
+nivel_confianca
+
+acao_recomendada
+
+evidencias(JSON)
+
+metricas(JSON)
+
+------------
+
+Summary
+
+analysis_id
+
+valor_total_descoberto
+
+itens_analisados
+
+itens_afetados
+
+texto_final
+
+Observe que:
+
+Analysis representa um evento.
+
+Finding representa cada descoberta.
+
+Isso já serve para qualquer domínio futuro.
+
+5. Separar "Item" de "Análise"
+
+Minha posição:
+
+Sim.
+
+Mesmo sem interface.
+
+A favor
+
+Evita duplicação.
+
+Permite histórico.
+
+Permite evolução.
+
+Permite comparar o mesmo SKU ao longo do tempo.
+
+Facilita futuras conexões automáticas.
+
+Contra
+
+Uma tabela a mais.
+
+Maior cuidado de sincronização.
+
+Necessidade de chave estável.
+
+Mesmo assim eu faria.
+
+Porque o custo hoje é pequeno.
+
+E evita migração complicada depois.
+
+Bloco 3 — Modularidade
+6. Evitar compartilhamento de lógica
+
+Minha recomendação é separar três camadas.
+
+Core
+
+↓
+
+Domínio
+
+↓
+
+Síntese
+
+O Core conhece apenas:
+
+execução
+persistência
+logs
+contratos
+
+O módulo Estoque conhece apenas estoque.
+
+O módulo Inadimplência conhece apenas inadimplência.
+
+Nunca compartilham regras.
+
+Eles compartilham somente o formato da saída.
+
+Exemplo:
+
+Estoque
+
+↓
+
+Finding
+
+------------
+
+Contratos
+
+↓
+
+Finding
+
+------------
+
+RH
+
+↓
+
+Finding
+
+A síntese recebe apenas Findings.
+
+Nunca recebe regras.
+
+Isso impede acoplamento entre domínios.
+
+7. Interface mínima
+
+Mesmo com um módulo só, eu criaria um contrato.
+
+Algo parecido com:
+
+DomainAnalyzer
+
+id()
+
+version()
+
+required_inputs()
+
+validate()
+
+calculate()
+
+findings()
+
+summary()
+
+Cada Finding deveria seguir um formato único.
+
+Finding
+
+id
+
+domain
+
+entity_type
+
+entity_id
+
+title
+
+description
+
+impact_type
+
+impact_value
+
+priority
+
+confidence
+
+recommendation
+
+evidence
+
+Observe um detalhe importante:
+
+O módulo nunca gera texto bonito.
+
+Ele gera estrutura.
+
+A IA recebe isso depois.
+
+Bloco 4 — Produto
+8. Item estratégico
+
+Esse é o maior risco de confiança da PoC.
+
+Minha recomendação é usar as duas estratégias, mas com pesos diferentes.
+
+1. Disclaimer obrigatório
+
+Sempre.
+
+Algo como:
+
+"Esta análise considera apenas dados operacionais e não conhece decisões estratégicas específicas da empresa. Antes de liquidar um item, valide se ele possui restrições operacionais ou estratégicas."
+
+Isso protege o produto.
+
+2. Exclusão de itens
+
+Também faria.
+
+Mas extremamente simples.
+
+Ignorar item
+
+☑
+
+ou
+
+Status
+
+Normal
+
+Estratégico
+
+Não analisar
+
+Nada além disso.
+
+Sem workflow.
+
+Sem permissões.
+
+Sem justificativas.
+
+O que eu não faria
+
+Não tentaria inferir automaticamente que um item é estratégico.
+
+Isso exigiria conhecimento do negócio que a PoC não possui e introduziria heurísticas frágeis.
+
+Avaliação geral da arquitetura
+
+A arquitetura proposta está bem alinhada com a tese do produto porque preserva uma separação clara entre descoberta, cálculo auditável e comunicação. O principal ponto que eu acrescentaria é uma camada explícita de evidências estruturadas entre o cálculo e a geração de linguagem natural. Em outras palavras:
+
+Dados
+
+↓
+
+Normalização
+
+↓
+
+Motor determinístico
+
+↓
+
+Findings estruturados
+(com métricas, impacto, confiança e evidências)
+
+↓
+
+Persistência
+
+↓
+
+LLM (somente comunicação)
+
+↓
+
+Descoberta executiva
+
+Essa camada de Findings é o ativo mais importante do sistema. Ela permite auditoria, comparação histórica, reutilização por novos domínios e, futuramente, alimentará a camada de síntese e o "Board Virtual de Diretores" sem depender da IA para reinterpretar cálculos. Em termos de arquitetura de produto, ela é o verdadeiro núcleo da plataforma.
+
+Bloco 1 — Normalização de dados sujos1. Comparação de Estratégias de Mapeamento de ColunasEstratégiaPrósContrasRecomendação para PoCHeurística por Nome (Regex/Dicionário)Execução instantânea; custo computacional zero; fácil de debugar localmente.Falha catastróficamente com cabeçalhos crípticos de ERPs legados (CAMPO_A3, VAL_LIQ_PROD).Usar como primeira camada de triagem rápida.Heurística por Tipo/Formato de DadoIdentifica facilmente colunas óbvias (ex: strings longas como descrição, datas como movimentação).Incapaz de diferenciar duas colunas numéricas semelhantes de floats (ex: Preço de Custo vs. Preço de Venda).Não usar isoladamente; serve apenas como validador secundário.LLM com Confirmação HumanaAltíssima resiliência a sinônimos, erros de digitação e termos técnicos regionais de ERPs.Adiciona latência (1-3 segundos) e custo de token (mínimo para amostragem).Recomendada. O LLM analisa os nomes das colunas e uma amostragem das primeiras 3 linhas para inferir o mapeamento.Posicionamento: Use a abordagem híbrida LLM com Confirmação Humana. O sistema roda uma regex simples; se a confiança for menor que 100%, o LLM sugere o mapeamento e o usuário apenas clica em "Confirmar" em uma interface de de-para antes do cálculo rodar.2. Padrão de "Schema de Confiança"O padrão de mercado mais próximo para esse cenário é o Data Quality Confidence Score associado a metadados de Schema Lineage. Ferramentas de ETL leve ou reverse-ETL estruturam isso salvando um payload de metadados para cada coluna inferida:JSON{
+  "target_column": "sku_id",
+  "source_column_detected": "COD_REF",
+  "confidence_score": 0.94,
+  "inference_strategy": "llm_sample_matching",
+  "is_validated_by_user": false
+}
+3. Tratamento de Baixa Confiança no ParserPara a V1 da PoC, a recomendação é exigir a intervenção manual do usuário através de um assistente de mapeamento simples (UI de De-Para), mas apenas para colunas obrigatórias.Por quê? Travar o processo frustra o usuário. Seguir com dados parciais ou ignorar colunas essenciais como "custo" ou "quantidade" inviabiliza o cálculo matemático determinístico, gerando uma saída errada que destrói a confiança no produto.Regra de Ouro da PoC: Se faltar coluna obrigatória (SKU, Quantidade, Custo ou Vendas), mostre a tela de mapeamento manual pré-preenchida com os palpites do sistema. Se faltar coluna opcional (ex: Categoria), siga em frente, execute o cálculo e exiba um alerta discreto: "Análise executada sem agrupamento por categoria devido à ausência do dado".Bloco 2 — Armazenamento do resultado estruturado1. Schema Mínimo de "Resultado de Análise" (Pronto para V2)Para suportar múltiplos domínios e análises temporais sem quebrar o banco de dados, a estrutura deve separar a Execução da Descoberta Específica.[Table: analysis_runs]
+- id (UUID, PK)
+- company_id (UUID)
+- domain (VARCHAR) -- 'estoque', 'contratos', 'inadimplencia'
+- executed_at (TIMESTAMP)
+- status (VARCHAR)
+- total_financial_impact (DECIMAL)
+
+[Table: discovered_opportunities]
+- id (UUID, PK)
+- analysis_run_id (UUID, FK -> analysis_runs.id)
+- entity_reference_id (VARCHAR) -- SKU, ID do Contrato, CPF/CNPJ do Cliente
+- priority_score (NUMERIC)
+- financial_impact (DECIMAL)
+- mathematical_proof (JSONB) -- Variáveis do cálculo: {giro: 0.1, capital_parado: 50000}
+- tracking_status (VARCHAR) -- 'aberto', 'arquivado', 'resolvido'
+2. Modelar "Item Analisado" como Entidade Própria na V1?Posicionamento: CONTRA. Não modele o item (ex: o produto/SKU) como entidade persistente própria na base de dados agora.Argumento Contra (Foco em PoC): Criar uma tabela de products exige gerenciar estado, sincronização de catálogo e chaves primárias do ERP do cliente. Se o usuário subir uma planilha hoje e outra amanhã com descrições ligeiramente diferentes para o mesmo SKU, seu banco de dados vai falhar ou duplicar dados.Como resolver sem travar a V2: A tabela discovered_opportunities usa o entity_reference_id (o SKU puro em formato string). Na V2, para comparar o mesmo item no tempo, basta fazer uma busca histórica por esse ID de referência dentro do escopo daquela empresa. Isso mantém a V1 totalmente stateless e rápida de rodar.Bloco 3 — Modularidade e versionamento de domínios1. Separação de Lógica e Unificação de SaídaO padrão arquitetural indicado é o Strategy Pattern combinado com um Canonical Data Model (DTO Comum).Cada módulo de domínio é um pacote ou classe isolada que expõe um motor de cálculo estritamente determinístico. Eles recebem os dados brutos e são obrigados a retornar o resultado formatado sob uma mesma estrutura abstrata de dados (Interface/Contrato) que a camada de síntese e a camada de IA conseguem ler de forma agnóstica.2. Esboço do Contrato Mínimo (Interface)Todo módulo (Estoque, Contratos, etc.) deve implementar a seguinte interface conceitual:TypeScriptinterface DomainAnalyzer {
+  domainIdentifier: string; // Ex: "inventory_turnover"
+  
+  // Executa o cálculo matemático puro (regras determinísticas)
+  processCalculation(rawData: RawInputPayload): DomainAnalysisResultDTO;
+}
+
+interface DomainAnalysisResultDTO {
+  runSummary: {
+    totalImpact: number;
+    metricsSnapshot: Record<string, any>; // Dados macro específicos do domínio
+  };
+  opportunities: OpportunityItemDTO[];
+}
+
+interface OpportunityItemDTO {
+  entityId: string;         // SKU, Código do contrato, etc.
+  entityName: string;       // Nome legível do produto ou cliente
+  financialImpact: number;  // O valor em dinheiro parado/perdido
+  priorityWeight: number;   // Score calculado para o ranking de prioridade
+  mathematicalProof: {
+    formulaUsed: string;    // Nome da regra para auditoria
+    variables: Record<string, number | string>; // Dados brutos que provam o cálculo
+  };
+  actionIntent: string;     // Enum de ação para guiar a IA (ex: "liquidate", "renegotiate")
+}
+Bloco 4 — Produto (não só engenharia)1. Tratamento do Risco de "Item Estratégico" na V1Posicionamento: Resolva na V1 usando a combinação de Aviso contextual na saída + Botão simples de "Ignorar/Ocultar Alerta" (Mute) via UI.Justificativa: Um disclaimer puramente textual exime o software de culpa técnica, mas transfere todo o trabalho mental para o usuário, o que reduz o valor percebido da solução. Por outro lado, criar um sistema complexo de cadastro de regras de exceção ("se tag = estratégico, mude o cálculo") gera overengineering e atrasa a entrega da PoC.A Solução Ideal para a PoC: Exiba o item no ranking normalmente com base na matemática fria, adicione uma nota explicativa no card do insight ("Nota: Se este item for um insumo estratégico obrigatório de segurança, desconsidere este alerta") e coloque um botão funcional de "Ignorar este item". Quando o usuário clica no botão, o item desaparece da tela e o valor dele é subtraído do impacto financeiro total daquela sessão em tempo real. Isso gera o efeito psicológico de controle e personalização imediata sem persistência complexa no backend.Matriz de Risco Arquitetural (Validação Interna)Separação Cálculo/Comunicação: Mantida com sucesso através do campo mathematical_proof. O motor de cálculo preenche este campo e o envia para a UI. Se o usuário quiser ver o cálculo, a UI abre uma gaveta técnica mostrando os números exatos. Se o usuário quiser o resumo executivo, esses mesmos números alimentam o prompt do LLM que gera a tradução em texto claro. A IA nunca inventa o número, apenas escreve sobre ele.
+
+Abaixo vou ser direto e, quando houver trade-off real, vou escolher uma opção. Para a V1, eu recomendaria robustez + confiança auditável + fallback manual controlado, mesmo que isso pareça menos “automático” do que uma IA resolver tudo sozinha.
+
+Bloco 1 — Normalização de dados sujos
+1) Estratégia de mapeamento de colunas
+
+Minha recomendação é usar uma estratégia híbrida em camadas: heurística por nome de coluna e tipo/formato primeiro, depois LLM só como sugestão assistida, com confirmação humana antes do cálculo.
+
+Comparando as três:
+
+Heurística por nome de coluna: é a mais previsível e barata, mas falha quando o ERP usa nomes ruins, abreviações ou idiomas diferentes; boa como primeira triagem, ruim como solução única.
+
+Heurística por tipo/formato de dado: ajuda muito a identificar datas, quantidades, moeda, SKU e IDs, mas não resolve semântica; duas colunas numéricas podem ser “custo” ou “quantidade” e o formato sozinho não distingue.
+
+LLM com confirmação humana: é a mais flexível para schemas heterogêneos e nomes inconsistentes, e a literatura recente mostra uso crescente de LLMs para schema matching com confidence scoring e human-in-the-loop. O risco é alucinação e excesso de confiança, então não deve decidir sozinho; deve sugerir e justificar, não fechar a regra final.
+
+2) Padrão de “schema de confiança”
+
+Sim, existe um padrão claro de confidence score por campo/coluna, com buckets tipo High/Medium/Low ou escala numérica, usado em ferramentas de extração e classificação de dados.
+
+Exemplos relevantes: o Fides/Ethyca usa rating 1–5 com buckets High/Medium/Low/Manual para classificação de campos, o Talonic retorna confidence e provenance por campo, e o LlamaIndex Extract também expõe confidence e citations por campo.
+
+Para a PoC, eu adotaria exatamente esse padrão: cada coluna mapeada recebe score, origem da confiança e motivo resumido; isso é crucial para rastreabilidade e para o usuário confiar no cálculo.
+
+3) O que fazer quando não há confiança suficiente
+
+Minha recomendação para a V1 é: não seguir automaticamente com subconjunto silencioso. O comportamento mais seguro é:
+
+travar o cálculo se faltar uma coluna essencial;
+
+pedir mapeamento manual quando a confiança ficar abaixo do limiar em campo crítico;
+
+permitir continuar com subconjunto apenas para campos não essenciais, deixando explícito o que foi ignorado e como isso afeta a análise.
+
+A combinação que eu recomendo é essa porque a PoC depende de credibilidade. Se a solução “seguir mesmo assim” sem clareza, você corre o risco de gerar uma oportunidade financeira errada e perder confiança logo na primeira demonstração. Em V1, melhor errar por conservadorismo do que produzir uma descoberta falsa com aparência de precisão.
+
+Bloco 2 — Armazenamento do resultado estruturado
+4) Schema mínimo de resultado de análise
+
+Para não criar migração pesada na V2, eu guardaria hoje um resultado de análise em formato canônico, com três camadas:
+
+analysis_run: id, domínio, versão da regra, data, empresa, status, confiança geral;
+
+finding: entidade afetada, métrica detectada, impacto estimado, severidade, justificativa;
+
+evidence / source_ref: quais linhas, colunas, agregações e suposições produziram aquele finding.
+
+Isso já prepara a comparação no tempo porque cada execução vira um evento auditável, e cada descoberta vira um objeto comparável entre análises. O ponto importante é não salvar só o “resultado final”; é salvar o encadeamento mínimo que permita explicar por que aquele valor apareceu.
+
+5) Vale modelar item analisado como entidade própria?
+
+A favor: sim, porque isso ajuda a manter histórico, comparar análises futuras e evitar que o resultado fique amarrado demais ao arquivo original. Também facilita a V2 quando o mesmo item ou entidade voltar a aparecer em novas análises.
+
+Contra: pode virar overengineering cedo demais se você começar a criar entidades demais antes de validar o fluxo principal da PoC. Para uma V1, eu não criaria um modelo complexo de domínio; eu criaria um identificador estável de item + snapshot de análise, o suficiente para rastrear o mesmo SKU ao longo do tempo.
+
+Minha posição: sim, mas minimalista. Tenha uma entidade canônica de item analisado no armazenamento, porém sem transformar isso em uma camada de produto sofisticada ainda.
+
+Bloco 3 — Modularidade e versionamento de domínios
+6) Padrão simples para evitar compartilhamento acidental de lógica
+
+O padrão mais simples é separação por módulo fechado + contrato de saída comum.
+Cada domínio deve ter sua própria lógica de cálculo isolada, com testes próprios, e só expor para a camada de síntese um formato padronizado de descoberta: problema, impacto, confiança, evidência e ação recomendada.
+
+Isso evita a tentação de reutilizar regra de estoque em inadimplência, por exemplo, porque os cálculos ficam explicitamente encapsulados por domínio; a síntese só enxerga resultados normalizados, não a mecânica interna.
+
+7) Contrato mínimo do módulo de domínio
+
+Sim, eu recomendo existir desde a V1 um contrato mínimo. Não precisa ser complexo, mas precisa existir para não travar a V2. Um esboço mínimo seria:
+
+domain_name
+
+domain_version
+
+input_schema
+
+validate(input) -> validation_result
+
+analyze(input) -> findings
+
+explain(findings) -> human_readable_text
+
+confidence
+
+evidence_refs
+
+recommended_actions
+
+limitations / assumptions
+
+Esse contrato força cada domínio a devolver algo comparável, auditável e sintetizável. O benefício não é só técnico; é também de produto, porque depois você consegue mostrar ao executivo que a recomendação veio de uma regra específica e não de uma caixa-preta.
+
+Bloco 4 — Produto
+8) Risco do item estratégico guardado de propósito
+
+Eu recomendo as duas coisas, mas com prioridade diferente:
+
+Campo simples de exclusão/flag por item na V1, algo como “não considerar este item nesta análise”;
+
+Disclaimer explícito na saída, dizendo que a análise identifica baixo giro e capital parado, mas não conhece contexto estratégico automático.
+
+Por quê? Só o disclaimer não resolve o problema operacional: o usuário precisa poder marcar exceções reais. Só o campo de exclusão também não resolve a confiança, porque ainda haverá casos em que o usuário vai querer saber que a análise não considera estratégia, sazonalidade ou reserva técnica.
+
+Para uma PoC rápida, isso é suficiente sem criar uma “governança de catálogo” pesada. O campo reduz falso positivo; o disclaimer protege credibilidade.
+
+Minha recomendação final
+Se eu tivesse que resumir a arquitetura funcional da PoC em uma frase: cálculo determinístico, mapeamento assistido com confiança, saída auditável e exceções explícitas.
+
+O principal erro seria tentar automatizar demais a normalização antes de ter uma linha de confiança clara. A PoC vai ganhar mais credibilidade se for conservadora, rastreável e fácil de contestar do que se for “inteligente” e opaca.
+
+Boa, três respostas boas e uma correndo demais para responder. Vou fazer o que a Rodada 4 pede: comparar, apontar onde tem hallucinação ou divergência real, e decidir — não só listar opções, porque agora é minha função como Arquiteto Principal, não a de vocês (mensageiro/IAs externas).
+
+1. Onde as quatro convergem (fechado, não reabrir)
+
+Mapeamento de colunas: heurística por nome + tipo como primeira camada, LLM só como assistente com confirmação humana antes do cálculo. As quatro concordam. Fechado.
+Schema de confiança por coluna: score numérico + evidência/motivo + flag de revisão humana. As quatro convergem na estrutura. Fechado.
+Separação por domínio com contrato comum de saída (Finding): as quatro recomendam módulos isolados que só compartilham o formato de saída, nunca a lógica de cálculo. Fechado.
+Risco do item estratégico: as quatro recomendam os dois — campo de exclusão simples + disclaimer. Fechado. A implementação mais concreta veio da resposta 3 (a com tabelas + TypeScript): botão de "ignorar item" que recalcula o total em tempo real na tela, sem precisar persistir nada no backend. Essa é a melhor síntese das quatro — vou adotar essa versão específica.
+
+
+2. Onde teve divergência real (e minha decisão)
+Divergência A — o que fazer quando a confiança do mapeamento é baixa
+
+Resposta 1 (a das tabelas com "infermap"): segue com subconjunto de dados a partir de 70% de confiança, sem distinguir campo obrigatório de opcional.
+Respostas 2, 3 e 4: distinguem campo obrigatório de opcional — obrigatório sem confiança suficiente trava e pede mapeamento manual; opcional sem confiança segue e avisa.
+
+Decisão: fico com a posição das três (2, 3, 4), não com a 1. O motivo é direto: o próprio documento original já registrou como risco que "recomendação errada por falta de contexto" destrói confiança na primeira demo. Deixar o motor calcular giro e capital parado com uma coluna de "custo" ou "quantidade" mapeada com 70% de confiança é exatamente o tipo de erro silencioso que gera um número errado com aparência de precisão — pior do que travar e pedir 10 segundos de confirmação do usuário. Campo obrigatório sem confiança = para e pergunta. Campo opcional = segue e avisa. Fechado.
+Divergência B — modelar "item analisado" como entidade própria já na V1
+Isso dividiu de verdade:
+
+Resposta 1: contra — mantém como campo string dentro do finding.
+Resposta 2: a favor — separar como entidade desde já, mesmo sem UI.
+Resposta 3 (TypeScript): contra — mesmo argumento da 1, evita gerenciar sincronização de catálogo.
+Resposta 4: meio-termo — não cria modelo relacional completo, mas trata o identificador como algo estável desde o início.
+
+Decisão: fico com o meio-termo da resposta 4, que é o mais coerente com o princípio do próprio projeto de "não inflar a visão além do que a PoC precisa provar". Não vou criar uma tabela items com relacionamento, cadastro, dedup de SKU entre planilhas diferentes — isso é complexidade real de catálogo que a V1 não precisa resolver. Mas o itemIdentifier dentro do finding não pode ser tratado como texto livre qualquer: precisa ser a mesma string estável (SKU cru da planilha) usada de forma consistente, porque é isso que vai permitir, na V2, buscar histórico do mesmo item sem migração. Ou seja: entidade separada, não; disciplina de identificador desde o dia um, sim. Fechado.
+Divergência C (menor, mas vale registrar) — schema do resultado de análise
+As quatro convergem na estrutura geral (analysis como evento + findings como array), mas a resposta 3 é a mais completa tecnicamente — separa analysis_runs de discovered_opportunities e inclui mathematical_proof como campo dedicado, que é exatamente o que resolve o ponto (b) que eu tinha levantado antes (auditabilidade legível por humano). Vou adotar essa nomenclatura como base do schema canônico.
+
+3. Alerta de rigor — uma coisa que não vou deixar passar
+A resposta 1 cita ferramentas específicas ("infermap", "schema-mind-ai") como se fossem padrões de mercado conhecidos, sem verificação. Não vou aceitar isso como fato sem checar — pode ser alucinação de nome de pacote. A resposta 4, em contraste, cita ferramentas reais e verificáveis (Fides/Ethyca, LlamaIndex Extract) que eu reconheço como existentes. Isso não muda nenhuma decisão técnica acima (a lógica proposta pela resposta 1 era boa mesmo sem essas ferramentas existirem), mas é um lembrete: não vamos citar essas ferramentas específicas em nenhum documento nosso sem eu confirmar que existem de verdade primeiro.
+
+4. Schema canônico do Finding — fechado agora, versão final
+Consolidando o melhor das quatro respostas (estrutura da 3 + disciplina de identificador da 4 + contrato da 2):
+json{
+  "id": "uuid",
+  "analysisRunId": "uuid",
+  "domain": "inventory",
+  "entityIdentifier": "SKU-12345",
+  "entityName": "Produto X",
+  "category": "high_value_low_turnover",
+  "financialImpact": 850000.00,
+  "impactMetric": "capital_imobilizado",
+  "recommendedAction": "liquidar",
+  "actionDetails": "Liquidar estoque ou renegociar com fornecedor",
+  "mathematicalProof": {
+    "formulaUsed": "giro = vendas / estoque_medio",
+    "variables": { "giro": 0.1, "diasSemMovimento": 180, "valorParado": 850000.00 }
+  },
+  "confidence": 0.95,
+  "excludedByUser": false
+}
+Esse é o contrato que todo módulo de domínio (Estoque hoje, Contratos/Inadimplência na V2) precisa entregar. Nenhum módulo escreve texto — isso fica só na camada de comunicação, como já estava decidido.

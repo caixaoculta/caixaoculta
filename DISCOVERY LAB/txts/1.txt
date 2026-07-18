@@ -1,0 +1,201 @@
+# AI Discovery Lab
+## Rodada 1 — Descoberta
+
+Você está participando de um experimento colaborativo de construção de produto utilizando múltiplas Inteligências Artificiais.
+
+Neste momento estamos na primeira etapa: DESCOBERTA.
+
+Sua missão NÃO é criar uma solução.
+Sua missão NÃO é discutir tecnologia.
+Sua missão NÃO é pensar em código ou arquitetura.
+
+Queremos descobrir o problema correto antes de construir qualquer coisa.
+
+Analise o desafio e responda:
+
+1. Como você interpreta o problema que estamos tentando resolver?
+
+2. Qual problema de negócio realmente vale a pena resolver?
+
+3. Quem seria o usuário ou cliente dessa solução?
+
+4. Qual seria a maior dor desse usuário?
+
+5. Onde existe geração real de valor?
+
+6. Quais premissas precisam ser questionadas antes de criar uma solução?
+
+7. Quais riscos existem em resolver o problema errado?
+
+8. Que perguntas ainda precisam ser respondidas antes de avançar?
+
+Regras:
+
+- Não proponha arquitetura.
+- Não escolha tecnologias.
+- Não escreva código.
+- Não tente agradar outras IAs.
+- Questione as premissas.
+- Explique seu raciocínio.
+- Apresente argumentos técnicos e de negócio.
+
+O objetivo desta rodada é responder uma única pergunta:
+
+"Qual problema realmente merece ser resolvido?"
+
+Sua resposta será comparada com respostas de outras IAs e posteriormente consolidada por um moderador técnico.
+
+Antes de qualquer coisa, preciso fazer uma observação crítica e transparente: o enunciado do desafio (o "problema base" a ser analisado) não foi fornecido. Não sei se estamos falando de um ERP, um chatbot de saúde, um sistema de recomendação, uma ferramenta de automação jurídica ou um motor de otimização logística.
+
+Diante disso, minha análise não pode (e não deve) inventar um domínio fictício. Em vez disso, usarei esta lacuna como o próprio objeto de análise. Minha interpretação parte do meta-problema: fomos convocados para descobrir um problema sem ter recebido o contexto operacional ou a dor inicial.
+
+Aqui está minha resposta estruturada, guiada pela premissa de que a única certeza é a incerteza sobre o domínio de aplicação.
+
+1. Como você interpreta o problema que estamos tentando resolver?
+
+Interpreto que estamos tentando resolver o desalinhamento entre a capacidade genérica da IA e as necessidades tácitas de um negócio real. O problema implícito é que há uma pressa tecnológica (o "AI Discovery Lab") para aplicar IA, mas partimos de um ponto cego: não sabemos onde a fisgada doerá. Na prática, estamos sendo convidados a diagnosticar um paciente sem exames, sem histórico e sem queixas relatadas. O verdadeiro problema atual é a ausência de um problema definido.
+
+2. Qual problema de negócio realmente vale a pena resolver?
+
+Dado o contexto imediato, o problema de negócio que realmente vale a pena resolver é a redução do risco de "Solução em Busca de um Problema" (Solutionism).
+Em termos práticos, vale mais a pena investir recursos em um rigoroso Discovery preliminar (entrevistas com stakeholders, análise de dados existentes e mapeamento de gargalos operacionais) do que em qualquer POC técnica. Se forçarmos um domínio, o problema universal que vale a pena é a ineficiência na tomada de decisão humana sobrecarregada por dados não estruturados — mas isso é uma aposta arriscada sem validação.
+
+3. Quem seria o usuário ou cliente dessa solução?
+
+No nível meta, o cliente imediato é o comitê executivo ou moderador do laboratório, que precisa justificar o orçamento e o ROI do experimento.
+No nível operacional (se houvesse um domínio), o usuário seria o operador da ponta (ex: analista, enfermeiro, engenheiro de campo) — aquele que sofre com a tarefa repetitiva e sujeita a erro. Mas, crucialmente, o cliente pagante e o usuário final raramente são a mesma pessoa; essa dualidade precisa ser mapeada antes de qualquer desenho.
+
+4. Qual seria a maior dor desse usuário?
+
+Sem domínio definido, a maior dor universal é a sensação de impotência diante do volume de informações, combinada com o medo de errar em decisões críticas. Entretanto, a dor mais profunda que observo em laboratórios de inovação é a fadiga de mudança — o usuário já está sobrecarregado com ferramentas novas que prometem e não entregam. Ele não quer "mais IA"; ele quer que seu trabalho termine no horário e que sua responsabilidade diminua. A dor real é a interrupção do fluxo de trabalho, não a falta de tecnologia.
+
+5. Onde existe geração real de valor?
+
+A geração real de valor, neste exato estágio, está na economia de custos de oportunidade. Cada hora gasta agora para definir corretamente o problema economiza dezenas de horas de engenharia reversa e retrabalho no futuro. O valor tangível está em responder "o que" e "por quê" antes de "como". Se houvesse um domínio, o valor estaria em resolver um gargalo que custa dinheiro vivo hoje (ex: taxa de cancelamento, tempo de inatividade de máquina, evasão de clientes). Sem isso, a única geração de valor possível aqui é o aprendizado organizacional — mapear as premissas ocultas da liderança.
+
+6. Quais premissas precisam ser questionadas antes de criar uma solução?
+
+Devemos questionar impiedosamente:
+
+Premissa 1: "Os dados existem e são limpos." — E se o dado estiver em papel, ou se for proprietário de um terceiro?
+
+Premissa 2: "O problema é estável." — E se a dor for sazonal ou regulatória, mudando em 6 meses?
+
+Premissa 3: "O usuário quer automação." — E se ele quer, na verdade, empoderamento (controle total) e não delegação para uma caixa-preta?
+
+Premissa 4: "A acurácia é o KPI principal." — E se o custo de um falso negativo for 1000x maior que o de um falso positivo? A métrica muda tudo.
+
+Premissa 5: "Este laboratório existe para inovar." — E se ele existe apenas para validar uma compra de software já decidida pela diretoria? (Viés de confirmação).
+
+7. Quais riscos existem em resolver o problema errado?
+
+Resolver o problema errado aqui é catastrófico, não apenas tecnicamente, mas estrategicamente:
+
+Risco Financeiro: Queimar verba em infraestrutura, curadoria de dados e contratação de especialistas para um caso de uso que ninguém pediu.
+
+Risco de Reputação: A IA falha ruidosamente, e a organização passa a ver qualquer iniciativa de dados como "frescura" ou "moda", matando futuros projetos legítimos.
+
+Risco Operacional: Automatizar um processo quebrado. Se o fluxo atual já é falho, a IA apenas acelerará o erro (automation bias), gerando prejuízo em escala industrial.
+
+Risco Humano: Desmotivação da equipe. Engenheiros e cientistas de dados trabalham por meses em um modelo que, no fim, é ignorado pelos usuários finais porque não encaixa na rotina deles.
+
+8. Que perguntas ainda precisam ser respondidas antes de avançar?
+
+Antes de qualquer avanço, exijo (metaforicamente) respostas para:
+
+Qual é o domínio de negócio específico? (Finanças, Saúde, Varejo, Indústria?)
+
+Qual indicador de negócio (KPI) a liderança quer melhorar em números absolutos? (Ex: reduzir churn em 5%, aumentar margem em 2%).
+
+Qual é o processo AS-IS (como é feito hoje) passo a passo, e quem são os atores envolvidos?
+
+Qual é o orçamento disponível para errar? (Tolerância a riscos).
+
+O que acontece se a IA errar? (Impacto legal, ético e financeiro).
+
+Existe um "campeão" interno (champion) que realmente quer isso, ou é uma demanda imposta de cima para baixo?
+
+Qual o prazo real para extrair valor? (Time-to-market vs. Time-to-value).
+
+Resposta Final: "Qual problema realmente merece ser resolvido?"
+O problema que realmente merece ser resolvido, neste momento, é o da falta de clareza sobre o problema.
+
+Mais especificamente, merece ser resolvido o vício de partir da tecnologia (IA) em direção ao negócio, em vez de partir da dor mensurável do negócio em direção à ferramenta adequada (que pode nem ser IA).
+
+O esforço de Discovery deve ser direcionado exclusivamente para mapear e quantificar a discrepância entre o estado atual (AS-IS) e o estado desejado (TO-BE) de um processo de negócio específico, utilizando dados empíricos (entrevistas, métricas históricas, observação in loco). Só depois de provar que essa discrepância é grande o suficiente para justificar o custo de transformação, e que os dados disponíveis são suficientes para predizê-la, é que teremos um problema digno de ser resolvido. Até lá, o único problema real é a nossa própria ignorância sobre o contexto operacional.
+
+Percebo que não há nenhum "desafio" descrito na mensagem — não sei qual é o domínio, o setor, o público inicial nem a motivação original desse experimento. Isso já é a primeira coisa a apontar: responder as 8 perguntas sem um problema concreto na mesa me obrigaria a inventar um contexto, o que é exatamente o tipo de erro que a rodada de Descoberta deveria evitar.
+Ainda assim, posso ser útil de duas formas: (a) mostrar o raciocínio de como eu abordaria qualquer desafio de descoberta, e (b) ser explícito sobre o que falta para dar uma resposta real em vez de genérica.
+O que eu preciso antes de continuar:
+
+Qual é o enunciado original do desafio? (o "problema aparente" que motivou este experimento)
+Existe um setor, mercado ou tipo de usuário já mencionado, ou isso também está em aberto?
+Essa iniciativa nasceu de uma dor observada (ex: reclamação de clientes, ineficiência interna) ou de uma oportunidade tecnológica ("temos IA, o que fazemos com ela")? Essa distinção muda tudo.
+
+Por que insisto nisso em vez de simplesmente preencher as 8 perguntas:
+Um padrão comum — e um risco real citado no próprio brief — é "resolver o problema errado". Se eu responder agora, sem o enunciado, corro o risco de:
+
+Ancorar a discussão em um problema fictício que "soa bem" mas não é o que motivou ninguém a montar esse experimento.
+Fazer com que o moderador técnico compare respostas que na verdade estão respondendo perguntas diferentes, porque cada IA pode ter preenchido a lacuna com sua própria suposição.
+Criar uma falsa sensação de convergência entre as IAs, quando na verdade só convergimos porque todas inventamos contextos parecidos (viés de familiaridade, não validação real).
+
+Isso é, aliás, uma instância direta da pergunta 6 do próprio brief: "quais premissas precisam ser questionadas antes de criar uma solução". A premissa implícita aqui é "o problema já está claro o suficiente para pular direto para as 8 perguntas" — e eu estou questionando essa premissa.
+Pode me colar o enunciado original do desafio (o texto que motivou este AI Discovery Lab)? Com isso eu respondo as 8 perguntas com argumentação real, não com um exemplo genérico de manual de product discovery.
+
+Olá! Excelente iniciativa. Focar na descoberta do problema antes de desenhar qualquer linha de código é o que separa produtos de sucesso de soluções tecnicamente incríveis que ninguém usa.
+
+Para que eu possa responder a essas 8 perguntas de forma extremamente precisa, com argumentos de negócio e de usuário bem fundamentados, você precisa me fornecer o contexto ou a descrição do desafio.
+
+Você mencionou "Analise o desafio", mas o escopo, tema ou mercado do desafio ainda não foi colado aqui no nosso chat.
+
+Assim que você compartilhar o texto, briefing ou a ideia bruta do desafio, analisarei sob a ótica de Descoberta de Produto (Product Discovery) para respondermos à pergunta central: "Qual problema realmente merece ser resolvido?"
+
+Estou pronto. Pode mandar o desafio!
+
+Minha leitura é que o desafio não é “criar uma solução com IA”, mas descobrir qual problema existe de verdade, para quem, e com evidência suficiente de valor econômico antes de qualquer construção. Em outras palavras, a pergunta central não é “o que a IA pode fazer?”, e sim “qual dor é frequente, cara, mal resolvida e importante o bastante para justificar esforço, mudança de comportamento e pagamento?”.
+
+Interpretação do problema
+O que parece estar sendo resolvido é a redução do risco de construir um produto errado. Fontes de product discovery destacam que equipes falham mais por falta de validação do problema e da demanda do que por execução técnica, e que a fase de descoberta existe justamente para entender necessidade, valor e viabilidade antes da entrega. No contexto de produtos com IA, o risco adicional é validar a tecnologia em vez de validar a dor do cliente — um erro recorrente quando o time começa pela capacidade do modelo e só depois procura um caso de uso.
+
+Problema de negócio
+O problema que realmente vale a pena resolver é encontrar um caso em que exista dor real + comportamento observável + disposição de uso/pagamento. Se o problema não muda o comportamento do usuário, não reduz custo, não acelera receita, não reduz risco operacional ou não libera capacidade produtiva, ele tende a virar demonstração interessante, mas não negócio sustentável. Esse ponto aparece também em materiais que alertam contra produtos de IA construídos como “demo de tecnologia com etiqueta de preço”.
+
+Usuário mais provável
+O cliente mais provável não é “qualquer pessoa que usa IA”, e sim um time ou líder que hoje já sente ineficiência, atraso, retrabalho ou perda de oportunidade em um processo específico. Em discovery de produto, isso geralmente significa operadores, especialistas, analistas, gestores ou fundadores que têm um workflow claro e um custo visível de erro ou lentidão. Se o problema for B2B, o usuário pode ser diferente do comprador, então vale separar quem sofre a dor de quem aprova o orçamento.
+
+Maior dor
+A maior dor costuma ser uma combinação de três fatores: tempo perdido, confiança insuficiente e decisões ruins sob incerteza. Em produtos de IA, uma dor crítica é quando a saída parece plausível, mas o usuário não confia o suficiente para agir sem checar tudo manualmente. Isso é importante porque, se a solução não melhora confiança ou não reduz verificação manual, o ganho real pode ser pequeno mesmo que a tecnologia funcione bem.
+
+Onde está o valor
+O valor real aparece onde o problema afeta métricas de negócio mensuráveis: redução de custo, aumento de velocidade, aumento de conversão, redução de erro, menor risco, maior retenção ou maior capacidade com a mesma equipe. Em descoberta bem feita, o valor não é “usar IA”, mas sim produzir um resultado que alguém reconhece como melhor e pelo qual aceita trocar tempo, dinheiro ou processo atual. Se o problema não tiver esse elo com métricas, a chance de virar experimento interessante, porém dispensável, é alta.
+
+Premissas a questionar
+A primeira premissa a questionar é se existe mesmo um problema relevante ou apenas uma ideia atraente. A segunda é se o usuário realmente quer uma nova solução, ou se o processo atual já é “bom o suficiente” e a mudança gera fricção maior do que o benefício. Também é preciso questionar se a dor é frequente, se atinge um segmento grande o bastante, se o usuário consegue articular bem o problema e se quem paga é a mesma pessoa que usa.
+
+Riscos de errar
+O maior risco de resolver o problema errado é gastar tempo e capital em algo que não ganha adoção, mesmo que funcione tecnicamente. Outro risco é otimizar um sintoma e ignorar a causa raiz, criando uma solução que parece útil no piloto, mas não sustenta uso contínuo. Há também o risco estratégico de construir algo que compete com processos já consolidados e confiáveis, tornando a mudança de comportamento mais difícil do que o retorno prometido.
+
+Perguntas em aberto
+Antes de avançar, eu ainda responderia estas perguntas:
+
+Qual é o problema específico, em uma frase simples, sem citar solução?
+
+Quem sente a dor diariamente?
+
+Com que frequência ela acontece?
+
+Qual é o custo de não resolver isso hoje?
+
+Como o usuário resolve isso atualmente?
+
+O que já existe no mercado e por que ainda é insuficiente?
+
+Quem decide a compra e quem usa no dia a dia?
+
+Que evidência mostraria, de forma irrefutável, que o problema merece investimento?
+
+Se eu tiver de resumir em uma frase: o problema que merece ser resolvido é aquele que já custa dinheiro, tempo, risco ou oportunidade hoje, e cuja solução teria adoção natural porque remove uma dor recorrente e comprovável.
+
+
+
+

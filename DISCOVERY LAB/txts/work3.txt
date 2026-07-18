@@ -1,0 +1,147 @@
+Recognized technical blueprint context and prepared for implementationRecognized technical blueprint context and prepared for implementationDocumento recebido e lido por completo. Contexto absorvido: espinha dorsal T01–T13 com T01–T12 validadas individualmente, T13 com lógica correta mas não executável, e três problemas estruturais (Fix A, B, C) abertos pela auditoria de fim de onda, mais o Fix D (auditoria final) pendente antes de declarar a onda fechada.
+Vou seguir a ordem de trabalho definida no próprio documento, começando pelo Fix A.
+Fix A — constraint do banco (models.py)
+Antes de qualquer coisa: "compilei com sucesso via py_compile" não é validação. Preciso do arquivo models.py completo, como está agora, para conferir duas coisas:
+
+Se a CheckConstraint de ColumnMappingLog.mapping_strategy realmente inclui 'manual' na lista de valores aceitos junto com 'name_heuristic', 'type_heuristic', 'llm_assisted'.
+Se nada mais no arquivo foi alterado além do necessário (mudança cirúrgica, sem efeito colateral em outros modelos/campos).
+
+Pode colar o models.py completo?
+Em paralelo, uma pergunta que só o fundador pode responder (é uma das raras legítimas, conforme o processo definido): já existe um banco PostgreSQL real, criado e rodando, com essa constraint aplicada? Se sim, mudar só o models.py não é suficiente — vai ser necessário rodar manualmente algo equivalente a:
+sqlALTER TABLE column_mapping_log
+  DROP CONSTRAINT chk_column_mapping_log_strategy,
+  ADD CONSTRAINT chk_column_mapping_log_strategy
+  CHECK (mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted','manual'));
+(o nome exato da constraint pode variar — vou confirmar isso quando vir o arquivo). Se não existe banco real ainda (só o modelo Python sendo criado do zero em algum ambiente de dev), essa etapa não se aplica agora, mas fica registrada para quando o primeiro deploy acontecer.
+Assim que tiver o models.py e a resposta sobre o banco, fecho o Fix A e sigo direto para escrever o prompt do Fix B (mapeamento por domínio, os 4 arquivos coordenados) sem perguntar permissão — conforme o processo já decidido.models.py182 linhaspyValidated constraint logic and prepared database verification stepsValidated constraint logic and prepared database verification stepsConferido. chk_column_mapping_log_strategy agora inclui 'manual' na lista — exatamente o que faltava:
+pythonCheckConstraint(
+    "mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted','manual')",
+    name="chk_column_mapping_log_strategy",
+),
+Resto do arquivo bate com o que já estava validado em T01: ForeignKey(...) dentro do Column() (não sa_column + foreign_key no mesmo Field(), que foi o bug original), uuid_generate_v4() como server default, constraint de status em AnalysisRun intacta, índices em Finding e ColumnMappingLog presentes. Não vejo alteração além do necessário.
+Fix A fechado, com uma condição: preciso da resposta sobre o banco real.
+Já existe um PostgreSQL rodando de verdade (não só o modelo Python) com a constraint antiga aplicada? Se sim, o ALTER TABLE que passei antes precisa rodar manualmente — mudar models.py não afeta um banco já criado. Se ainda não existe banco real (só ambiente de dev criando do zero, create_all ou migration inicial), não precisa de nada além do que já está aqui.
+Enquanto isso, sigo para o próximo item da ordem de trabalho: o prompt do Fix B.
+
+PROMPT PARA O DEEPSEEK — Fix B (mapeamento de coluna por domínio de planilha)
+Contexto: o pipeline de mapeamento de coluna hoje trata qualquer planilha
+(estoque ou vendas) com uma única lista de campos obrigatórios e um único
+dicionário de sinônimos. Isso está quebrado: a planilha de vendas nunca
+tem `custo_unitario` nem `quantidade` (estoque atual), então ela nunca
+passa no gate de campos obrigatórios. Além disso, o campo-alvo mapeado
+para "quantidade vendida" hoje se chama `historico_vendas`, mas
+`build_stock_items` (já implementado) espera uma coluna chamada
+`quantidade_vendida` em `sales_df`. Isso quebra a integração.
+
+Preciso que você reescreva 4 arquivos juntos, de forma coordenada, porque
+compartilham a mesma decisão de domínio. Não mude nada além do que está
+pedido abaixo. Me devolva os 4 arquivos completos, cada um por inteiro,
+nunca em resumo ou trecho.
+
+DECISÃO DE ARQUITETURA (já fechada, não é para ser questionada nem
+alterada): existem dois domínios de planilha, "inventory" e "sales".
+Toda função que hoje trata "a planilha" genericamente passa a receber
+um parâmetro explícito `domain: Literal["inventory", "sales"]`.
+
+1) `ingestion/column_mapper.py`
+   - Dividir o dicionário de sinônimos hoje unificado em dois conjuntos
+     separados: `SINONIMOS_INVENTORY` e `SINONIMOS_SALES` (ou uma
+     estrutura equivalente, ex. `SINONIMOS_POR_DOMINIO: dict[str, dict]`
+     indexado por domínio — escolha a estrutura mais limpa e me explique
+     a escolha).
+   - `SINONIMOS_INVENTORY` mantém as chaves atuais de estoque: sku,
+     quantidade, custo_unitario, ultima_movimentacao, categoria,
+     nome_produto — SEM a chave `historico_vendas`.
+   - `SINONIMOS_SALES` tem: sku, quantidade_vendida (renomeado de
+     `historico_vendas` — inclua nos sinônimos de `quantidade_vendida`
+     os mesmos termos que hoje apontam para `historico_vendas`, ex.
+     "vendas", "qtd vendida", "quantidade vendas", etc., mais
+     `data_venda` como campo opcional (sinônimos: "data", "data da
+     venda", "dt_venda").
+   - A função `map_columns(df, ...)` passa a receber `domain: str`
+     como parâmetro obrigatório e usa o dicionário de sinônimos
+     correspondente. Se `domain` não for "inventory" nem "sales",
+     levantar `ValueError` explícito — nunca cair num default silencioso.
+
+2) `ingestion/mapping_logger.py`
+   - `TIPO_ESPERADO` (ou o nome atual do dicionário de tipo esperado por
+     campo) precisa incluir `quantidade_vendida` como `"numeric"` e
+     `data_venda` como o tipo apropriado (provavelmente "date" ou
+     "string" dependendo de como já é tratado `ultima_movimentacao` hoje
+     — siga o mesmo padrão já usado para esse campo).
+   - Remover `historico_vendas` desse dicionário se ele estiver lá como
+     nome de coluna mapeada (ele deixa de existir como nome de coluna de
+     planilha bruta — fica reservado só para o campo agregado dentro de
+     `StockItem`).
+
+3) `ingestion/mapping_gate.py`
+   - Separar `CAMPOS_OBRIGATORIOS` e `CAMPOS_OPCIONAIS` por domínio:
+     - inventory: obrigatórios = sku, quantidade, custo_unitario,
+       ultima_movimentacao / opcionais = categoria, nome_produto
+     - sales: obrigatórios = sku, quantidade_vendida / opcionais =
+       data_venda
+   - A função de gate passa a receber `domain: str` e usar o conjunto
+     correto. Mantenha o comportamento já existente de
+     `required_human_review` fail-safe (`.get(..., True)`) — não mexer
+     nisso.
+
+4) `ingestion/llm_mapping_fallback.py`
+   - `MANDATORY_FIELDS` (ou nome equivalente) também precisa ser
+     dividido por domínio, pela mesma razão do item 3. Mesma lista de
+     campos obrigatórios de cada domínio.
+   - A função de fallback passa a receber `domain: str` e propagar para
+     a lista correta ao montar o prompt/validação do LLM.
+
+IMPORTANTE: a origem do parâmetro `domain` é a camada que chama
+(`routes/upload.py`), que já sabe se está processando o arquivo de
+estoque ou o de vendas (recebe `inventory_file` e `sales_file`
+separadamente). Não preciso que você mexa em `routes/upload.py` agora
+— só garanta que os 4 arquivos acima aceitem `domain` como parâmetro
+explícito de entrada, sem inferir isso de nenhuma heurística.
+
+Não use `Dict[str, ...]` sem tipo de valor explícito em nenhuma
+assinatura nova. Não use `assert` para validação de fluxo — use
+`if/raise` explícito. Me devolva os 4 arquivos completos.
+Assim que você colar os 4 arquivos de volta, reviso um por um. Em paralelo, ainda preciso da sua resposta sobre o banco Postgres real para fechar o Fix A por completo — sem isso ele fica "resolvido no código, pendente de aplicar no banco".Diagnosed critical model field mismatches and architectural design gapsDiagnosed critical model field mismatches and architectural design gapsAchei um bug real, e é sério — não é coisa de estilo, isso quebra em runtime na primeira vez que alguém chamar apply_exclusions com um Finding de verdade.
+O problema: existem duas classes diferentes chamadas Finding no seu projeto — models.Finding (a tabela SQLModel, no banco, que tem financial_impact, excluded_by_user, excluded_reason) e domain.finding.Finding (o objeto Pydantic imutável que T13 produz, que não tem nenhum desses três campos). Eu confirmei isso relendo o domain/finding.py que já validei antes — os campos reais lá são: finding_contract_version, finding_id, sku, source_row_index, nome_produto, categoria, quantidade_estoque, custo_unitario, valor_imobilizado, giro, giro_threshold_aplicado, valor_imobilizado_threshold_aplicado, priority_score, mathematical_proof, acao_recomendada. Sem financial_impact, sem excluded_by_user, sem excluded_reason.
+O Copilot importou domain.finding.Finding (certo, é o objeto que T14 realmente deveria operar), mas escreveu o código como se fosse a tabela do banco. Duas linhas concretas que vão explodir:
+
+existing_finding.excluded_by_user — na primeira vez que qualquer Finding real (recém-saído de build_findings, nunca passado por exclusão antes) for lido aqui, isso levanta AttributeError, porque esse atributo não existe na classe.
+finding.financial_impact no cálculo final da soma — mesmo problema, esse campo não existe; o campo real que carrega o valor em R$ no domínio é valor_imobilizado.
+
+Isso não aparece em nenhum py_compile porque Python é dinamicamente tipado — só quebra quando a função roda de verdade com dado real. Bom exemplo de por que "compilou" nunca é prova suficiente.
+A causa raiz é uma lacuna de design, não só um erro de nome: domain.finding.Finding nunca ganhou os campos excluded_by_user/excluded_reason quando foi escrito em T13, porque T14 ainda não existia como conceito naquele momento. Isso é o mesmo padrão do Fix C — um campo que devia existir desde o contrato original precisa ser retrofitado. Como decisão de projeto: esses dois campos entram em domain.finding.Finding, com default (False/None), pra não quebrar build_findings (T13), que continua construindo Finding sem precisar saber desses campos.
+Prompt de correção cirúrgico, tocando os dois arquivos:
+Preciso corrigir dois arquivos juntos, porque o segundo depende do primeiro.
+
+1) domain/finding.py
+   - Adicionar o Literal ExclusionReason (mover pra cá, é parte do
+     contrato Finding):
+       ExclusionReason = Literal["item_estrategico", "contrato_minimo",
+                                  "reposicao_sazonal", "outro"]
+   - Adicionar dois campos NOVOS à classe Finding, ambos com default,
+     para não quebrar nenhuma chamada existente a build_findings:
+       excluded_by_user: bool = False
+       excluded_reason: Optional[ExclusionReason] = None
+   - Não alterar mais nada nesse arquivo — build_findings continua
+     funcionando sem mudança, os novos campos só existem para serem
+     preenchidos depois, por domain/exclusion.py.
+
+2) domain/exclusion.py
+   - Trocar `from domain.finding import Finding` por
+     `from domain.finding import Finding, ExclusionReason` (remover a
+     definição duplicada de ExclusionReason que está nesse arquivo hoje
+     — ela passa a vir de domain/finding.py, fonte única).
+   - Corrigir o bug real: no cálculo de total_financial_impact, trocar
+     `finding.financial_impact` por `finding.valor_imobilizado` — esse
+     é o nome real do campo monetário em domain.finding.Finding. O
+     nome da variável de retorno total_financial_impact pode continuar
+     como está (é só o nome local do resultado, não precisa bater com
+     o nome do campo do banco).
+   - Conferir se existing_finding.excluded_by_user agora resolve
+     corretamente (vai resolver, depois do passo 1).
+
+Me mostre os dois arquivos completos depois da correção.
+Pode aplicar isso no Copilot. Sem essa correção, T14 não fecha — o código até "parece" pronto, mas quebra na primeira execução real.exclusion.py67 linhaspyfinding.py275 linhaspyok vc esta com 90% da sessao, ja sabe o que fazer eu vouy mandar os arquvios pra voce compilar nova versão do blueprint com tudo mais as infos encontradas e saiba que vou mandar o projeto todo em zip pra nova sessãoValidou arquivos e preparou compilação da nova versão blueprintValidou arquivos e preparou compilação da nova versão blueprintConfirmado — os dois arquivos batem exatamente com o prompt de correção. Rodando validação real rápida antes de fechar (sessão a 90%, sem tempo pra risco):Teste real de apply_exclusions com Finding realTeste real de apply_exclusions com Finding realBate exatamente: SKU1 excluído (item_estrategico), total recalculado corretamente pra 1500.0 (só o valor_imobilizado do SKU2 não excluído), e o finding_id inexistente foi capturado em invalid_finding_ids sem quebrar nada.
+T14: fechada. T15: fechada.
+Aqui está a v4 do blueprint, consolidando tudo desde a v3 — pode salvar e colar inteiro no chat novo junto com o zip do projeto.

@@ -1,0 +1,3472 @@
+Dá pra fazer assim, mas acho que vale repensar o fluxo antes de sair rodando — não pelo motivo "IA chinesa é ruim", mas porque o formato de revezamento (gera → eu valido → você cola no Copilot) tem um ponto fraco estrutural pra esse projeto específico.
+
+O problema não é qual IA gera o código, é a perda de contexto entre etapas
+
+Esse blueprint tem um monte de regra que só funciona se for respeitada de forma consistente entre arquivos diferentes: contrato Finding versionado, DataFrame que "morre cedo", sanitização de moeda antes da validação de schema, números renderizados por template Jinja2 e não pela IA, trava de mapeamento por seleção (não texto livre). Se o Kimi K2 ou o DeepSeek gerar um arquivo isolado numa conversa de chat, sem o blueprint inteiro carregado como contexto persistente, cada geração corre o risco de reinventar a roda de um jeito ligeiramente diferente do arquivo anterior — aí eu valido pedaço por pedaço, mas quem garante a coerência entre os pedaços é você, colando manualmente.
+
+Onde cada peça do seu fluxo faz sentido:
+
+Kimi K2 / DeepSeek pra gerar código bruto: são bons e baratos pra isso, sem problema nenhum em usar. Nenhum dado real de cliente passa por eles nessa fase (é só geração de estrutura de código contra o blueprint), então não tem risco de dado sensível vazando.
+Eu validando: funciona bem se você sempre colar o arquivo completo gerado (nunca resumo em bullets — inclusive isso já está escrito no seu próprio blueprint como regra) e eu confiro contra as travas específicas dessa seção (T02 sem fallback SQLite, T09 DataFrame não vazando lógica, T18/T18b números não vindo da IA, etc).
+Copilot no VS Code: aqui é onde eu ficaria de olho. Se for autocomplete inline, tudo bem, é só digitação assistida. Se for o Copilot Chat/agente reescrevendo trechos por conta própria, ele pode "ajudar" e desviar sutilmente do que foi validado.
+Sugestão prática: mantenha seu fluxo, mas com uma trava extra — depois que eu validar um arquivo, esse é o arquivo final daquela tarefa. Copilot só aplica literalmente aquele conteúdo (colar/aplicar diff), não pede pra ele "melhorar" ou "continuar" o código por conta própria. Isso evita que a terceira ferramenta reintroduza os riscos que o blueprint já listou (fallback silencioso, IA decidindo número).
+
+Se quiser, posso ir validando tarefa por tarefa (começando por T01/T02 como o próprio documento recomenda) — é só colar aqui o que o Kimi/DeepSeek gerar pra cada uma.
+
+sim mas qial iremos usar o kim eque nunca useo ou deep seek, vc ve se tem erro e mandamos ja a instrução pronta pro vscode copilot
+
+
+Deliberou entre ferramentas e estruturou fluxo de trabalho
+Deliberou entre ferramentas e estruturou fluxo de trabalho
+Pesquisei o estado atual (isso muda todo mês, então vale conferir de novo daqui uns meses). Resumo prático pra sua decisão:
+
+Pra esse projeto, eu iria de DeepSeek (V4, nas versões Pro ou Flash). Motivos específicos pro seu caso:
+
+Seu fluxo é geração pontual por tarefa (T01, T02, T03...) — cola no chat, pega o código, eu confiro, manda pro Copilot. Isso é geração de código "single-shot" clássica, não um agente rodando sozinho com múltiplas ferramentas em loop.
+Nesse tipo de benchmark (SWE-bench Verified, geração direta), o DeepSeek V4 aparece mais forte, com cerca de 88% no scaffold favorável e 76% no padrão — é onde ele historicamente é mais consistente. 
+Codersera
+Kimi K2.7 leva vantagem é em uso de ferramentas via MCP e tarefas agentic longas — que é exatamente o que você não vai usar aqui, já que o Kimi não vai ficar rodando sozinho no seu VS Code, é só geração de código pra eu revisar. 
+Codersera
+Custo: DeepSeek V4 Pro tem janela de contexto de 1 milhão de tokens, o que ajuda bastante quando eu colar o blueprint inteiro (ele é grande) mais o código já existente pra pedir a próxima tarefa mantendo coerência com o resto. 
+Sabaoon
+Kimi K2.6 leva vantagem clara em saída em chinês e comentários em código em chinês — irrelevante pro seu caso, você quer código em português/inglês padrão de mercado. 
+Openclawlaunch
+Não é "nunca use Kimi" — é só que pro seu fluxo específico (geração determinística por tarefa, sem agente autônomo), DeepSeek V4 tem histórico de benchmark mais provado e é mais barato pra você rodar tarefa por tarefa.
+
+Quer já começar? Manda o texto que o DeepSeek gerou pra T01 (modelar o banco — DDL + models Pydantic/SQLModel) que eu confiro linha por linha contra o blueprint (principalmente: nada de SQLite, finding_contract_version presente, shape do mathematical_proof batendo) e já devolvo a instrução pronta pra você colar no Copilot.
+
+
+Architected LLM-assisted fallback system for column mapping validation
+Architected LLM-assisted fallback system for column mapping validation
+Prompt pra T08b — Fallback assistido por LLM:
+
+Você vai gerar código Python para um fallback de mapeamento de coluna
+assistido por LLM. Esse fallback só é acionado quando a heurística
+(T05/T06/T07) não conseguiu mapear um campo obrigatório com confiança
+suficiente (foi para pending_required_fields em T08). O LLM aqui
+NUNCA decide sozinho — ele só sugere, e a sugestão fica pendente até
+confirmação humana explícita. Siga exatamente o que está especificado.
+
+CONTEXTO:
+Já existem:
+- ingestion/mapping_gate.py: evaluate_mapping_gate(...) retorna, quando
+  bloqueado, {"gate_status": "blocked", "pending_required_fields": [...],
+  "resolved_fields": {...}}.
+- models.py: ColumnMappingLog, com campos source_column, target_field,
+  confidence_score, mapping_strategy (valores possíveis:
+  'name_heuristic', 'type_heuristic', 'llm_assisted'), required_human_review,
+  llm_model (opcional), human_confirmed (default False). E AnalysisRun,
+  com campo status.
+- database.py: get_session().
+
+TAREFA:
+Criar um arquivo ingestion/llm_mapping_fallback.py com:
+
+1. Uma função que chama um LLM (genérica, via requisição HTTP a uma API
+   compatível com o padrão OpenAI /chat/completions, usando variáveis
+   de ambiente LLM_API_KEY e LLM_MODEL_NAME — não hardcode nenhuma
+   chave nem nome de modelo fixo no código):
+
+    def _call_llm_for_column_suggestion(
+        pending_fields: list[str],
+        available_columns: list[str],
+        sample_rows: list[dict],
+    ) -> dict:
+
+   Monta um prompt pedindo ao LLM para sugerir, para cada campo em
+   pending_fields, qual coluna de available_columns melhor corresponde
+   (usando os nomes de coluna disponíveis e algumas linhas de exemplo
+   como contexto). Instrua explicitamente no prompt do sistema que o
+   LLM deve responder APENAS em JSON, no formato:
+
+     {"campo_alvo": "nome_da_coluna_sugerida", ...}
+
+   e que, se não houver nenhuma coluna razoável para um campo, deve
+   omitir esse campo do JSON (não inventar nome de coluna que não existe).
+
+   Faça parsing defensivo da resposta: se o LLM devolver algo que não é
+   JSON válido, ou sugerir uma coluna que não está em available_columns,
+   descarte essa sugestão específica (não trave o programa, não aceite
+   a sugestão inválida).
+
+2. Uma função principal:
+
+    def suggest_llm_mapping(
+        analysis_run_id: uuid.UUID,
+        pending_fields: list[str],
+        df: pl.DataFrame,
+        session: Session,
+    ) -> dict[str, dict]:
+
+   Que:
+   a) Pega até 5 linhas de amostra do df (df.head(5).to_dicts()) para
+      dar contexto ao LLM.
+   b) Chama _call_llm_for_column_suggestion.
+   c) Para cada sugestão válida retornada, cria um registro
+      ColumnMappingLog com: analysis_run_id, source_column (a coluna
+      sugerida), target_field, confidence_score=0.6 (valor fixo,
+      sugestão de LLM nunca é automaticamente de alta confiança),
+      mapping_strategy="llm_assisted", required_human_review=True
+      (SEMPRE True aqui — sugestão de LLM nunca pula confirmação
+      humana), llm_model=os.getenv("LLM_MODEL_NAME", "unknown"),
+      human_confirmed=False.
+   d) Persiste os registros (add_all + commit).
+   e) Retorna um dicionário {campo: {"suggested_column": ..., "llm_model": ...}}
+      SÓ com os campos que o LLM conseguiu sugerir — campos que
+      continuam sem sugestão nenhuma (nem heurística, nem LLM) devem
+      ficar de fora, para a tela de mapeamento manual (T22) pedir
+      seleção 100% manual desses.
+
+3. Uma função de confirmação, chamada quando o usuário confirma (ou
+   corrige) o mapeamento na tela manual (T22 — fora do escopo desta
+   tarefa, só a função de backend que ela vai chamar):
+
+    def confirm_manual_mapping(
+        analysis_run_id: uuid.UUID,
+        confirmed_mapping: dict[str, str],  # {campo: nome_da_coluna_final}
+        session: Session,
+    ) -> None:
+
+   Que:
+   a) Para cada campo em confirmed_mapping, busca o ColumnMappingLog
+      mais recente daquele analysis_run_id + target_field. Se existir
+      (era uma sugestão prévia, de heurística ou LLM), atualiza
+      source_column para o valor confirmado (usuário pode ter trocado
+      a sugestão) e marca human_confirmed=True, required_human_review=False.
+      Se não existir nenhum registro prévio (usuário mapeou um campo do
+      zero, sem nenhuma sugestão anterior), cria um novo registro com
+      mapping_strategy="llm_assisted" se havia sugestão de LLM
+      envolvida, ou você pode usar "type_heuristic" como padrão neutro
+      se for mapeamento manual puro sem sugestão prévia — escolha
+      "type_heuristic" nesse caso.
+   b) Depois de atualizar todos, verifica se AGORA todos os campos
+      obrigatórios (sku, quantidade, custo_unitario, ultima_movimentacao,
+      historico_vendas) estão confirmados. Se sim, atualiza o
+      AnalysisRun.status de volta para "processing". Se ainda faltar
+      algum, mantém status "pending_manual_mapping".
+   c) Faz commit de tudo.
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/llm_mapping_fallback.py, com todos
+os imports necessários (os, json, uuid, requests ou httpx, polars as pl,
+sqlmodel.Session/select, models). Use httpx se preferir, mas declare
+como dependência.
+
+Devolva o código completo, sem resumir em bullets.
+Manda pro DeepSeek — nessa vou prestar atenção especial em três pontos: se o parsing da resposta do LLM é realmente defensivo (nunca aceita coluna que não existe no df), se required_human_review fica travado em True pra qualquer sugestão de LLM sem exceção, e se confirm_manual_mapping cobre certinho os dois casos (atualizar sugestão existente vs. criar entrada nova pra campo sem sugestão prévia).
+
+ok 90% de sessão hora de gerar blueprint com tudo ate aqui, nao vou nem validar ainda, pora nao perder caminhio, preciso que o proximo chat tenha o mesmo comportamento que o seu. lembra de colocar tudo que combinamos, sobre o que é esse projeto e como trabalhamos, entao faça v2 do blueprint
+
+
+
+--------------------
+
+deepseek
+
+Você vai gerar código Python para uma FastAPI + PostgreSQL. Não invente
+schema além do que está especificado abaixo — siga exatamente.
+
+CONTEXTO:
+Stack: Python 3.12+, FastAPI, PostgreSQL (via SQLModel ou Pydantic +
+SQLAlchemy — use SQLModel), sem SQLite em nenhuma hipótese, nem temporário.
+
+TAREFA:
+Gerar o arquivo models.py com as classes SQLModel correspondentes ao DDL
+abaixo, mantendo tipos, constraints, defaults e foreign keys idênticos.
+Não adicione campos que não estão no DDL. Não remova nenhum.
+
+DDL a seguir:
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+CREATE TABLE analysis_runs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    company_id UUID NOT NULL DEFAULT uuid_generate_v4(),
+    company_reference VARCHAR(150) NOT NULL,
+    domain VARCHAR(40) NOT NULL DEFAULT 'inventory',
+    engine_version VARCHAR(20) NOT NULL,
+    schema_version VARCHAR(20) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'processing'
+        CHECK (status IN ('processing','completed','failed','pending_manual_mapping')),
+    source_file_inventory VARCHAR(255),
+    source_file_sales VARCHAR(255),
+    file_hash VARCHAR(64),
+    uploaded_at TIMESTAMP NOT NULL DEFAULT now(),
+    executed_at TIMESTAMP,
+    total_financial_impact NUMERIC(14,2),
+    estimated_recoverable_value NUMERIC(14,2)
+);
+
+CREATE TABLE findings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    analysis_run_id UUID NOT NULL REFERENCES analysis_runs(id),
+    finding_contract_version VARCHAR(20) NOT NULL,
+    entity_identifier VARCHAR(100) NOT NULL,
+    entity_name VARCHAR(200),
+    category VARCHAR(60) NOT NULL,
+    financial_impact NUMERIC(14,2) NOT NULL,
+    impact_metric VARCHAR(60) NOT NULL,
+    priority_score NUMERIC(6,4),
+    recommended_action VARCHAR(60) NOT NULL,
+    action_details VARCHAR(300),
+    mathematical_proof JSONB NOT NULL,
+    confidence NUMERIC(4,3),
+    excluded_by_user BOOLEAN NOT NULL DEFAULT FALSE,
+    excluded_reason VARCHAR(60)
+);
+CREATE INDEX idx_findings_run ON findings (analysis_run_id);
+CREATE INDEX idx_findings_entity ON findings (entity_identifier);
+
+CREATE TABLE column_mapping_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    analysis_run_id UUID NOT NULL REFERENCES analysis_runs(id),
+    source_column VARCHAR(150) NOT NULL,
+    target_field VARCHAR(80) NOT NULL,
+    confidence_score NUMERIC(4,3) NOT NULL,
+    mapping_strategy VARCHAR(30) NOT NULL
+        CHECK (mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted')),
+    required_human_review BOOLEAN NOT NULL DEFAULT FALSE,
+    llm_model VARCHAR(60),
+    human_confirmed BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX idx_mapping_run ON column_mapping_log (analysis_run_id);
+
+ENTREGÁVEL:
+1. models.py completo com as 3 classes SQLModel (AnalysisRun, Finding,
+   ColumnMappingLog), com table=True, tipos corretos (UUID, Numeric,
+   JSONB do sqlalchemy.dialects.postgresql, etc).
+2. Um script simples de conexão (database.py) usando variável de ambiente
+   DATABASE_URL, sem nenhum fallback para SQLite — se DATABASE_URL não
+   existir, deve dar erro explícito, não seguir rodando com outro banco.
+
+Devolva o código completo dos dois arquivos, sem resumir em bullets.
+We need to produce two files: models.py and database.py. The request: "Você vai gerar código Python para uma FastAPI + PostgreSQL. Não invente schema além do que está especificado abaixo — siga exatamente."
+
+We'll output Python code with SQLModel. Use uuid type, UUID from sqlmodel/standard library, Numeric from SQLAlchemy, and for JSONB we need to import JSONB from sqlalchemy.dialects.postgresql. The DDL has uuid_generate_v4() as default, we can use default=uuid.uuid4 in Python, but for server-side default we could use server_default=text("uuid_generate_v4()"). Since SQLModel uses SQLAlchemy, we can define column with sa_column=Column(UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()")) or using default=uuid.uuid4 (client-side). The DDL uses DEFAULT uuid_generate_v4(), which is a server-side function that requires the uuid-ossp extension. So best to define a server default using text("uuid_generate_v4()"). Also note that for UUID fields we should use uuid.UUID Python type and sa_column=Column(UUID(as_uuid=True), ...). Alternatively, SQLModel's Field can specify sa_type=UUID(as_uuid=True) but for defaults server-side we need sa_column_kwargs or sa_column. I'll use sa_column for clarity.
+
+For column_mapping_log, mapping_strategy has a CHECK constraint. In SQLModel/SQLAlchemy, we can add a CheckConstraint to the table args. I'll define __table_args__ with the constraint. Also status in analysis_runs has a CHECK; similarly add that. For excluded_by_user default FALSE, that's a boolean default False (server_default=text('false'), or just default=False). The DDL has DEFAULT FALSE, so server side default. I'll use server_default=text('false'). Similarly human_confirmed and required_human_review.
+
+For analysis_runs: company_id UUID NOT NULL DEFAULT uuid_generate_v4(), so server default. uploaded_at TIMESTAMP NOT NULL DEFAULT now(), so server default now(). executed_at TIMESTAMP, no default nullable. total_financial_impact and estimated_recoverable_value NUMERIC(14,2), nullable. So use sa_column=Column(Numeric(14,2)) or sa_type=Numeric(14,2). Because SQLModel's Field can take sa_type, and for server default and nullable, we can use Field(default=None, sa_type=Numeric(14,2), nullable=True). I'll use Field(sa_type=Numeric(14,2), nullable=True, default=None).
+
+For findings: mathematical_proof JSONB, use sa_column=Column(JSONB) or sa_type=JSONB. confidence NUMERIC(4,3) nullable. financial_impact NUMERIC(14,2) NOT NULL, so sa_type=Numeric(14,2). priority_score NUMERIC(6,4) nullable.
+
+For column_mapping_log: confidence_score NUMERIC(4,3) NOT NULL.
+
+The database.py: simple, using create_engine with DATABASE_URL from environment, raise error if not set. Use SQLModel metadata to create_all (optional but typical). We'll just provide the engine and session dependencies. The request: "Um script simples de conexão (database.py) usando variável de ambiente DATABASE_URL, sem nenhum fallback para SQLite — se DATABASE_URL não existir, deve dar erro explícito, não seguir rodando com outro banco." So we'll check os.getenv("DATABASE_URL") and if None/empty raise RuntimeError. We'll create engine, and maybe a get_session dependency. Not asked for API routes, just database.py and models.py. I'll provide them.
+
+Make sure to import necessary modules. We'll use from sqlmodel import SQLModel, Field, Relationship but no relationships are explicitly defined in DDL, but there are foreign keys. We could add Relationship for ORM convenience, but the instruction says: "Não invente schema além do que está especificado abaixo — siga exatamente." Adding Relationship attributes would be adding extra fields not in DDL. So I'll avoid Relationship, just foreign key columns with Field(foreign_key=...). However, SQLModel allows defining foreign keys via Field(foreign_key="analysis_runs.id"). That is part of the column definition, not an extra field. That's fine. So I'll include foreign key references. No back-populated relationships. So the models will not have findings: List["Finding"] = Relationship(back_populates="analysis_run") etc. That would add extra attributes (lists). So omit those. Just column definitions.
+
+For Finding, the column analysis_run_id is foreign key referencing analysis_runs.id. We'll use Field(foreign_key="analysis_runs.id", ...). And for ColumnMappingLog, analysis_run_id foreign key similarly.
+
+Indices: We'll add __table_args__ with Index definitions for findings and column_mapping_log. For findings, there are two indexes: idx_findings_run on analysis_run_id, and idx_findings_entity on entity_identifier. We can add them as Index("idx_findings_run", "analysis_run_id"), etc., in __table_args__. Also check constraint on status and mapping_strategy with CheckConstraint. I'll combine them in __table_args__ tuple.
+
+For analysis_runs, status column has check constraint: CHECK (status IN (...)). We'll add CheckConstraint("status IN ('processing','completed','failed','pending_manual_mapping')", name="chk_status"). For column_mapping_log, mapping_strategy check constraint: CheckConstraint("mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted')", name="chk_mapping_strategy"). I'll name them.
+
+Default UUID: Use server_default=text("uuid_generate_v4()") and ensure extension? Not needed, just assume extension is created. The DDL starts with CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; but we don't need to include that in models. We'll rely on server defaults.
+
+For company_id UUID NOT NULL DEFAULT uuid_generate_v4(), so server_default=text("uuid_generate_v4()"). id columns: primary key default uuid_generate_v4().
+
+uploaded_at DEFAULT now() -> server_default=func.now(). Use SQLAlchemy func.now(). That's a callable, not text. For PostgreSQL, we could do server_default=text("now()"). I'll use server_default=func.now() which generates now() at SQL level. I'll import func from sqlalchemy. That's fine.
+
+excluded_by_user BOOLEAN NOT NULL DEFAULT FALSE -> server_default=text("false"). Similarly required_human_review and human_confirmed. I'll use sa_column_kwargs or Field(sa_column_kwargs={"server_default": text("false")}). But easier: define Field(default=False, sa_column_kwargs={"server_default": text("false")}) or directly with sa_column=Column(Boolean, server_default=text("false"), nullable=False, default=False). That might be more explicit. I'll use sa_column approach for clarity on server defaults and types. For string columns, I'll use Field(max_length=...) with sa_column_kwargs or just Field(sa_column=Column(String(length), ...)). I'll stick to using SQLModel's Field with sa_type and sa_column_kwargs for server_default if needed. But server_default isn't directly a parameter of Field, you can pass server_default via sa_column_kwargs: Field(sa_column_kwargs={"server_default": text("uuid_generate_v4()")}). However, for UUID columns, we also need to specify the column type as UUID. So I'll define sa_column=Column(UUID(as_uuid=True), primary_key=True, server_default=text("uuid_generate_v4()")) for id. For company_id, sa_column=Column(UUID(as_uuid=True), nullable=False, server_default=text("uuid_generate_v4()")). And for other UUID columns, similarly. For status, string with length 30 and check constraint. Use sa_column=Column(String(30), nullable=False, server_default=text("'processing'"), ...)? The default in DDL is 'processing', literal. I'll use server_default=text("'processing'"). But careful: text should have the quotes inside. I'll do server_default=text("'processing'"). Or we can use default="processing" and server_default with literal. To exactly match DDL, server_default with text("'processing'") is good. For domain default 'inventory'. Similarly.
+
+For total_financial_impact Numeric(14,2), nullable, no default. So sa_column=Column(Numeric(14,2), nullable=True). I'll use Field(default=None, sa_column=Column(Numeric(14,2), nullable=True)). Or Field(sa_type=Numeric(14,2), nullable=True, default=None).
+
+For mathematical_proof JSONB, not null. Use sa_column=Column(JSONB, nullable=False).
+
+For confidence Numeric(4,3), nullable. sa_column=Column(Numeric(4,3), nullable=True).
+
+For priority_score Numeric(6,4), nullable.
+
+For file_hash VARCHAR(64), nullable. Field(max_length=64, default=None, nullable=True) or sa_column.
+
+I'll produce a clean model file.
+
+Add imports at top: import uuid, from typing import Optional, from sqlmodel import SQLModel, Field, from sqlalchemy import Column, String, Numeric, Boolean, DateTime, CheckConstraint, Index, text, func, from sqlalchemy.dialects.postgresql import UUID, JSONB. And from datetime import datetime. Use Optional for nullable fields. Use uuid.UUID type hint for UUID fields: id: uuid.UUID = Field(...). For analysis_run_id foreign key, type uuid.UUID.
+
+For uploaded_at with default now(), I can use sa_column=Column(DateTime, nullable=False, server_default=func.now()) and type hint datetime. So uploaded_at: datetime = Field(sa_column=Column(DateTime, nullable=False, server_default=func.now())). Or Field(default_factory=datetime.utcnow, sa_column_kwargs={"server_default": func.now()}). To keep DDL exact, I'll use server_default=func.now(), not a Python default, so that it's generated by database. So Field(sa_column=Column(DateTime, nullable=False, server_default=func.now())). For executed_at, nullable, Field(default=None, sa_column=Column(DateTime, nullable=True)).
+
+Now, for database.py:
+
+python
+import os
+from sqlmodel import SQLModel, create_engine, Session
+from dotenv import load_dotenv  # if needed, but not required, just getenv
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL environment variable is not set")
+
+engine = create_engine(DATABASE_URL, echo=False)
+
+def create_db_and_tables():
+    SQLModel.metadata.create_all(engine)
+
+def get_session():
+    with Session(engine) as session:
+        yield session
+That's simple. No fallback to SQLite. Good.
+
+Now produce final answer with both files.
+
+models.py
+
+python
+import uuid
+from datetime import datetime
+from typing import Optional
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Index,
+    Numeric,
+    String,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlmodel import Field, SQLModel
+
+
+class AnalysisRun(SQLModel, table=True):
+    __tablename__ = "analysis_runs"
+
+    id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            primary_key=True,
+            server_default=text("uuid_generate_v4()"),
+        )
+    )
+    company_id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            nullable=False,
+            server_default=text("uuid_generate_v4()"),
+        )
+    )
+    company_reference: str = Field(sa_column=Column(String(150), nullable=False))
+    domain: str = Field(
+        sa_column=Column(
+            String(40), nullable=False, server_default=text("'inventory'")
+        )
+    )
+    engine_version: str = Field(sa_column=Column(String(20), nullable=False))
+    schema_version: str = Field(sa_column=Column(String(20), nullable=False))
+    status: str = Field(
+        sa_column=Column(
+            String(30),
+            nullable=False,
+            server_default=text("'processing'"),
+        )
+    )
+    source_file_inventory: Optional[str] = Field(
+        default=None, sa_column=Column(String(255), nullable=True)
+    )
+    source_file_sales: Optional[str] = Field(
+        default=None, sa_column=Column(String(255), nullable=True)
+    )
+    file_hash: Optional[str] = Field(
+        default=None, sa_column=Column(String(64), nullable=True)
+    )
+    uploaded_at: datetime = Field(
+        sa_column=Column(DateTime, nullable=False, server_default=func.now())
+    )
+    executed_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime, nullable=True)
+    )
+    total_financial_impact: Optional[float] = Field(
+        default=None, sa_column=Column(Numeric(14, 2), nullable=True)
+    )
+    estimated_recoverable_value: Optional[float] = Field(
+        default=None, sa_column=Column(Numeric(14, 2), nullable=True)
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('processing','completed','failed','pending_manual_mapping')",
+            name="chk_analysis_runs_status",
+        ),
+    )
+
+
+class Finding(SQLModel, table=True):
+    __tablename__ = "findings"
+
+    id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            primary_key=True,
+            server_default=text("uuid_generate_v4()"),
+        )
+    )
+    analysis_run_id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            nullable=False,
+        ),
+        foreign_key="analysis_runs.id",
+    )
+    finding_contract_version: str = Field(
+        sa_column=Column(String(20), nullable=False)
+    )
+    entity_identifier: str = Field(sa_column=Column(String(100), nullable=False))
+    entity_name: Optional[str] = Field(
+        default=None, sa_column=Column(String(200), nullable=True)
+    )
+    category: str = Field(sa_column=Column(String(60), nullable=False))
+    financial_impact: float = Field(
+        sa_column=Column(Numeric(14, 2), nullable=False)
+    )
+    impact_metric: str = Field(sa_column=Column(String(60), nullable=False))
+    priority_score: Optional[float] = Field(
+        default=None, sa_column=Column(Numeric(6, 4), nullable=True)
+    )
+    recommended_action: str = Field(sa_column=Column(String(60), nullable=False))
+    action_details: Optional[str] = Field(
+        default=None, sa_column=Column(String(300), nullable=True)
+    )
+    mathematical_proof: dict = Field(sa_column=Column(JSONB, nullable=False))
+    confidence: Optional[float] = Field(
+        default=None, sa_column=Column(Numeric(4, 3), nullable=True)
+    )
+    excluded_by_user: bool = Field(
+        sa_column=Column(
+            Boolean, nullable=False, server_default=text("false"), default=False
+        )
+    )
+    excluded_reason: Optional[str] = Field(
+        default=None, sa_column=Column(String(60), nullable=True)
+    )
+
+    __table_args__ = (
+        Index("idx_findings_run", "analysis_run_id"),
+        Index("idx_findings_entity", "entity_identifier"),
+    )
+
+
+class ColumnMappingLog(SQLModel, table=True):
+    __tablename__ = "column_mapping_log"
+
+    id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            primary_key=True,
+            server_default=text("uuid_generate_v4()"),
+        )
+    )
+    analysis_run_id: uuid.UUID = Field(
+        sa_column=Column(
+            UUID(as_uuid=True),
+            nullable=False,
+        ),
+        foreign_key="analysis_runs.id",
+    )
+    source_column: str = Field(sa_column=Column(String(150), nullable=False))
+    target_field: str = Field(sa_column=Column(String(80), nullable=False))
+    confidence_score: float = Field(
+        sa_column=Column(Numeric(4, 3), nullable=False)
+    )
+    mapping_strategy: str = Field(sa_column=Column(String(30), nullable=False))
+    required_human_review: bool = Field(
+        sa_column=Column(
+            Boolean, nullable=False, server_default=text("false"), default=False
+        )
+    )
+    llm_model: Optional[str] = Field(
+        default=None, sa_column=Column(String(60), nullable=True)
+    )
+    human_confirmed: bool = Field(
+        sa_column=Column(
+            Boolean, nullable=False, server_default=text("false"), default=False
+        )
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted')",
+            name="chk_column_mapping_log_strategy",
+        ),
+        Index("idx_mapping_run", "analysis_run_id"),
+    )
+database.py
+
+python
+import os
+
+from sqlmodel import Session, SQLModel, create_engine
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL environment variable is not set. "
+        "Please configure the PostgreSQL connection string."
+    )
+
+engine = create_engine(DATABASE_URL, echo=False)
+
+
+def create_db_and_tables():
+    """Create all tables if they don't exist (for development convenience)."""
+    SQLModel.metadata.create_all(engine)
+
+
+def get_session():
+    """FastAPI dependency that provides a SQLModel session."""
+    with Session(engine) as session:
+        yield session
+Você vai gerar código Python para um endpoint FastAPI. Siga exatamente
+o que está especificado, não invente campos ou lógica extra.
+
+CONTEXTO:
+Já existem os arquivos:
+
+models.py — contém a classe AnalysisRun (SQLModel, table=True), com os
+campos: id (UUID, PK, default uuid_generate_v4()), company_id (UUID),
+company_reference (str), domain (str, default 'inventory'),
+engine_version (str), schema_version (str), status (str, default
+'processing', valores possíveis: 'processing'/'completed'/'failed'/
+'pending_manual_mapping'), source_file_inventory (str opcional),
+source_file_sales (str opcional), file_hash (str opcional),
+uploaded_at (datetime), executed_at (datetime opcional),
+total_financial_impact (float opcional), estimated_recoverable_value
+(float opcional).
+
+database.py — contém `engine`, `get_session()` (dependency do FastAPI
+que retorna uma Session do SQLModel).
+
+TAREFA:
+Criar um arquivo main.py (ou routes/upload.py, como preferir, mas indique
+o import necessário) com um endpoint:
+
+POST /analyze
+
+- Recebe dois arquivos via multipart/form-data (UploadFile do FastAPI):
+  um de estoque atual (parâmetro "inventory_file") e um de vendas
+  históricas (parâmetro "sales_file"). Aceitar extensões .csv, .xls, .xlsx.
+- Para cada arquivo recebido, calcular um hash SHA-256 do conteúdo
+  (usando hashlib), sem precisar salvar o arquivo em disco pra isso —
+  ler os bytes em memória.
+- Se os dois arquivos forem enviados, concatenar os dois hashes (ex:
+  hash_inventory + "_" + hash_sales) e salvar em file_hash. Se preferir,
+  aceite dois campos separados no futuro, mas por agora salve um único
+  file_hash combinado.
+- Salvar os arquivos recebidos em uma pasta local temporária, ex:
+  ./uploads/{analysis_run_id}/, mantendo o nome original de cada
+  arquivo, para uso posterior nas próximas tarefas (T04 em diante vão
+  ler esses arquivos com Polars) — isso ainda não faz parte desta tarefa,
+  só preparar o terreno.
+- Criar um registro AnalysisRun no banco, imediatamente ao receber o
+  upload, com:
+    - company_id: gerar um novo UUID por enquanto (não há autenticação
+      ainda nesta fase do projeto)
+    - company_reference: receber como parâmetro de formulário
+      (form field "company_reference", string obrigatória)
+    - domain: "inventory" (fixo por enquanto)
+    - engine_version: "0.1.0" (fixo por enquanto)
+    - schema_version: "0.1.0" (fixo por enquanto)
+    - status: "processing"
+    - source_file_inventory: nome do arquivo de estoque recebido
+    - source_file_sales: nome do arquivo de vendas recebido
+    - file_hash: hash combinado calculado acima
+    - uploaded_at: preenchido automaticamente pelo banco (server_default,
+      já configurado no model — não precisa setar manualmente)
+- Persistir esse registro usando a Session do get_session() (via
+  Depends do FastAPI).
+- Retornar JSON com o analysis_run_id (UUID gerado) e status "processing".
+
+VALIDAÇÕES:
+- Se um dos dois arquivos não vier, retornar erro 422 com mensagem clara
+  ("Ambos os arquivos (estoque e vendas) são obrigatórios").
+- Se a extensão não for .csv/.xls/.xlsx, retornar erro 422.
+- Não processar o conteúdo da planilha nesta tarefa — isso é T04. Aqui
+  só recebe, salva em disco, calcula hash e grava o registro inicial.
+
+ENTREGÁVEL:
+Código completo do arquivo (main.py ou routes/upload.py), incluindo os
+imports necessários (FastAPI, UploadFile, File, Form, Depends, hashlib,
+os/pathlib, uuid, os models e database já existentes). Se criar em
+routes/upload.py, incluir também como registrar esse router no app
+principal (app.include_router(...)).
+
+Devolva o código completo, sem resumir em bullets.
+We need to generate a FastAPI endpoint POST /analyze that receives two files (inventory and sales) and a form field company_reference, validates extensions, computes SHA-256 hash of each file, concatenates hashes, saves files to disk in uploads/{analysis_run_id}/ with original names, creates AnalysisRun record in DB, returns analysis_run_id and status. Use SQLModel, Depends(get_session). No processing of spreadsheet content. Use pathlib or os.makedirs.
+
+We'll create routes/upload.py and show how to include it in main.py. Alternatively, just main.py directly. The prompt says "Criar um arquivo main.py (ou routes/upload.py, como preferir, mas indique o import necessário)". So we can produce main.py with the endpoint and imports, and also show app.include_router if using router. But they might want just a single file main.py with the endpoint. I'll provide a routes/upload.py with a router and then show how to include in main.py. But they said "Devolva o código completo do arquivo (main.py ou routes/upload.py)", implying we can choose. I'll go with routes/upload.py and include the main.py snippet for including router.
+
+We'll need to import: from fastapi import FastAPI, APIRouter, UploadFile, File, Form, Depends, HTTPException, status; from sqlmodel import Session; import hashlib; import os; from pathlib import Path; import uuid; from models import AnalysisRun; from database import get_session.
+
+Validation: both files must be present, extensions .csv .xls .xlsx. Raise HTTPException 422 with detail. Compute hash: hash_inventory = hashlib.sha256(await inventory_file.read()).hexdigest(); similarly for sales. But after reading, the file pointer is at end; we need to save file to disk, so we must get bytes before saving? Actually we can read the content once, compute hash, then write bytes to disk. So read content to bytes variable: inventory_bytes = await inventory_file.read(); then compute hash, then save to disk using that bytes. So file is in memory. That's acceptable.
+
+Save to uploads/{analysis_run_id}/ using the original filename from UploadFile.filename. Use Path.mkdir(parents=True, exist_ok=True). Ensure directory exists. Then write bytes.
+
+Create AnalysisRun instance: set company_id = uuid.uuid4() (or we could use default from model which uses uuid_generate_v4() server default? The model's company_id has server_default=uuid_generate_v4(), but that's a server-side default at insert time. However, we can set it explicitly with uuid.uuid4() to keep consistency. The DDL says company_id UUID NOT NULL DEFAULT uuid_generate_v4(). Since we are inserting via SQLModel, if we don't provide a value, the server default will be used. But we need a value for the directory name analysis_run_id (which is the id, not company_id). So we'll create analysis_run = AnalysisRun(...) and then add to session, commit, refresh. The id will be generated by the server default (uuid_generate_v4()) upon flush/commit. To get the id for directory name, we can either generate a uuid ourselves and set id explicitly, or rely on DB default. We can set id manually: analysis_run_id = uuid.uuid4(); and then analysis_run.id = analysis_run_id. That's fine and ensures the directory name is known before commit. The model's id column has server_default uuid_generate_v4(), but we can override it. So we'll do: analysis_run_id = uuid.uuid4(); analysis_run = AnalysisRun(id=analysis_run_id, ...). Then save files to uploads/{analysis_run_id}/. Then add to session, commit. That way the directory name matches the DB id. The model's server_default won't be used because we explicitly set it. That's okay.
+
+We'll compute file_hash = f"{hash_inventory}_{hash_sales}". Source file names: use inventory_file.filename and sales_file.filename. The fields source_file_inventory and source_file_sales are string. Use the filename as received (potential security? We'll keep as is for now). Check if filename is None? File upload should have a filename. We'll trust it's not None.
+
+No need to set uploaded_at, DB default will handle.
+
+Return: {"analysis_run_id": str(analysis_run_id), "status": "processing"}. Make sure to use str(UUID).
+
+Error handling: wrap in try/except maybe, but not required. Just validation.
+
+I'll produce routes/upload.py with APIRouter. And then a short main.py showing how to include router. Or I can give only main.py with the endpoint and the app instance. The prompt says "Criar um arquivo main.py (ou routes/upload.py, como preferir, mas indique o import necessário)". I'll create a routes/upload.py and also provide a small main.py snippet to illustrate integration. However, the user might want just the file that contains the endpoint. Since they want to "Devolva o código completo do arquivo (main.py ou routes/upload.py)", I'll give the routes/upload.py file entirely, plus a note on how to include router. That's fine.
+
+routes/upload.py
+
+python
+import hashlib
+import uuid
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from sqlmodel import Session
+
+from database import get_session
+from models import AnalysisRun
+
+router = APIRouter(prefix="/analyze", tags=["upload"])
+
+ALLOWED_EXTENSIONS = {".csv", ".xls", ".xlsx"}
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+async def upload_files(
+    inventory_file: UploadFile = File(...),
+    sales_file: UploadFile = File(...),
+    company_reference: str = Form(...),
+    session: Session = Depends(get_session),
+):
+    # 1. Validar presença dos arquivos (já garantida pelo ...)
+    #    mas garantimos que ambos foram enviados
+    if not inventory_file or not sales_file:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Ambos os arquivos (estoque e vendas) são obrigatórios.",
+        )
+
+    # 2. Validar extensões
+    ext_inv = Path(inventory_file.filename).suffix.lower()
+    ext_sales = Path(sales_file.filename).suffix.lower()
+
+    if ext_inv not in ALLOWED_EXTENSIONS or ext_sales not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Extensões permitidas: {', '.join(ALLOWED_EXTENSIONS)}. "
+                   f"Recebido: inventário='{ext_inv}', vendas='{ext_sales}'",
+        )
+
+    # 3. Ler conteúdo dos arquivos em memória (sem salvar em disco ainda)
+    inventory_bytes = await inventory_file.read()
+    sales_bytes = await sales_file.read()
+
+    # 4. Calcular hashes SHA-256
+    hash_inv = hashlib.sha256(inventory_bytes).hexdigest()
+    hash_sales = hashlib.sha256(sales_bytes).hexdigest()
+    combined_hash = f"{hash_inv}_{hash_sales}"
+
+    # 5. Gerar analysis_run_id antecipadamente para usar no caminho
+    analysis_run_id = uuid.uuid4()
+
+    # 6. Criar diretório de uploads
+    upload_dir = Path("./uploads") / str(analysis_run_id)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    # 7. Salvar arquivos em disco com nomes originais
+    inv_path = upload_dir / inventory_file.filename
+    sales_path = upload_dir / sales_file.filename
+
+    with open(inv_path, "wb") as f:
+        f.write(inventory_bytes)
+    with open(sales_path, "wb") as f:
+        f.write(sales_bytes)
+
+    # 8. Criar registro AnalysisRun no banco
+    analysis_run = AnalysisRun(
+        id=analysis_run_id,
+        company_id=uuid.uuid4(),          # temporário, sem autenticação
+        company_reference=company_reference,
+        domain="inventory",
+        engine_version="0.1.0",
+        schema_version="0.1.0",
+        status="processing",
+        source_file_inventory=inventory_file.filename,
+        source_file_sales=sales_file.filename,
+        file_hash=combined_hash,
+        # uploaded_at e demais campos opcionais serão preenchidos pelo DB (server_default)
+    )
+
+    session.add(analysis_run)
+    session.commit()
+    session.refresh(analysis_run)
+
+    return {
+        "analysis_run_id": str(analysis_run.id),
+        "status": analysis_run.status,
+    }
+Como integrar ao app principal (exemplo em main.py)
+
+python
+from fastapi import FastAPI
+from routes.upload import router as upload_router
+
+app = FastAPI()
+app.include_router(upload_router)
+
+# Opcional: criar tabelas na inicialização (apenas em desenvolvimento)
+@app.on_event("startup")
+def on_startup():
+    from database import create_db_and_tables
+    create_db_and_tables()
+Esse endpoint cria o registro, salva os arquivos e retorna o analysis_run_id para uso nas próximas etapas.
+
+Você vai gerar código Python para ler planilhas de forma tolerante a
+erros, usando Polars com fallback. Siga exatamente o que está
+especificado, não invente lógica extra.
+
+CONTEXTO:
+Já existe o endpoint POST /analyze (routes/upload.py) que recebe dois
+arquivos (inventory_file, sales_file), salva em
+./uploads/{analysis_run_id}/{filename} e cria um registro AnalysisRun
+no banco com status="processing".
+
+Stack de leitura: Polars como engine principal (usando engine
+"fastexcel" ou "calamine" para Excel), com fallback para openpyxl em
+arquivos problemáticos que o Polars não conseguir ler.
+
+TAREFA:
+Criar um arquivo ingestion/reader.py com uma função:
+
+    def read_spreadsheet(file_path: Path) -> pl.DataFrame:
+
+Que:
+1. Detecta a extensão do arquivo (.csv, .xls, .xlsx).
+2. Para .csv: usa pl.read_csv(file_path), tentando primeiro com
+   encoding padrão (utf-8); se falhar por erro de encoding, tenta
+   novamente com encoding="latin-1" (comum em planilhas exportadas de
+   sistemas brasileiros mais antigos).
+3. Para .xls/.xlsx: tenta pl.read_excel(file_path, engine="calamine")
+   primeiro. Se lançar exceção, tenta pl.read_excel(file_path,
+   engine="openpyxl") como fallback. Se AMBOS falharem, levanta uma
+   exceção customizada SpreadsheetReadError com mensagem clara
+   indicando qual arquivo falhou e o erro original.
+4. Se o DataFrame resultante estiver vazio (0 linhas), levanta
+   SpreadsheetReadError também — planilha vazia não deve seguir
+   silenciosamente para as próximas etapas.
+5. Não faz nenhuma normalização de nome de coluna ou tipo de dado
+   aqui — isso é responsabilidade de T05/T06. Esta função só lê o
+   arquivo bruto e devolve o DataFrame como veio.
+
+Criar também a exceção customizada:
+
+    class SpreadsheetReadError(Exception):
+        """Levantada quando um arquivo de planilha não pode ser lido
+        por nenhuma engine disponível, ou está vazio."""
+        pass
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/reader.py, com todos os imports
+necessários (polars as pl, pathlib.Path, e qualquer exceção específica
+do openpyxl/calamine que você precise capturar no try/except).
+Inclua também um __init__.py vazio para a pasta ingestion/, caso ainda
+não exista.
+
+Devolva o código completo, sem resumir em bullets.
+We need to produce ingestion/reader.py and an empty init.py for the package. Requirements:
+
+Function read_spreadsheet(file_path: Path) -> pl.DataFrame
+
+Detect extension: .csv, .xls, .xlsx
+
+For .csv: try pl.read_csv(file_path) with utf-8; if encoding error, try latin-1. If both fail, raise SpreadsheetReadError with details.
+
+For .xls/.xlsx: try pl.read_excel(file_path, engine="calamine") first. If exception, try pl.read_excel(file_path, engine="openpyxl"). If both fail, raise SpreadsheetReadError.
+
+If resulting DataFrame has 0 rows, raise SpreadsheetReadError (empty spreadsheet).
+
+No column normalization or type casting.
+
+Custom exception SpreadsheetReadError.
+
+Note: Polars's read_excel with engine="calamine" uses the calamine engine (fastexcel is similar but calamine is available in polars). It's safe to assume polars supports "calamine" engine, as per documentation. We'll use that. If it fails, fallback to "openpyxl". Need to import openpyxl? Not necessary to import directly unless catching specific exceptions, but we'll just catch generic Exception for simplicity, but specify the error message. We'll catch the exception and raise SpreadsheetReadError with original error.
+
+For CSV encoding fallback: pl.read_csv might raise ComputeError or other exceptions. We can catch UnicodeDecodeError or broader. But polars wraps errors, so we'll catch Exception, check if it's an encoding issue? Better to try read_csv with different encodings by catching any exception. We'll try utf-8 first, if fails, try latin-1. If still fails, raise SpreadsheetReadError.
+
+Note: pl.read_csv(file_path) will default to utf-8. If file has BOM, it's fine. We'll just do:
+
+try:
+df = pl.read_csv(file_path)
+except Exception:
+try:
+df = pl.read_csv(file_path, encoding="latin-1")
+except Exception as e:
+raise SpreadsheetReadError(...)
+
+But what if the first attempt fails due to something else like file not found? The file_path should exist. We'll not handle file not found separately, let it propagate.
+
+For Excel: try calamine, catch Exception, try openpyxl, catch Exception, raise SpreadsheetReadError.
+
+Check if the DataFrame is empty (df.is_empty() or df.height == 0). If empty, raise SpreadsheetReadError with message that spreadsheet is empty.
+
+Write the custom exception class.
+
+File paths: ingestion/reader.py and ingestion/init.py (empty).
+
+We'll output both files.
+
+ingestion/init.py
+
+python
+ingestion/reader.py
+
+python
+from pathlib import Path
+
+import polars as pl
+
+
+class SpreadsheetReadError(Exception):
+    """Levantada quando um arquivo de planilha não pode ser lido
+    por nenhuma engine disponível, ou está vazio."""
+    pass
+
+
+def read_spreadsheet(file_path: Path) -> pl.DataFrame:
+    """
+    Lê arquivos .csv, .xls ou .xlsx com tolerância a falhas.
+
+    Para CSV: tenta UTF-8, depois Latin-1.
+    Para Excel: tenta engine "calamine" (rápida) e depois "openpyxl" (fallback).
+    Levanta SpreadsheetReadError se o arquivo não puder ser lido ou estiver vazio.
+    """
+    suffix = file_path.suffix.lower()
+    if suffix == ".csv":
+        df = _read_csv(file_path)
+    elif suffix in (".xls", ".xlsx"):
+        df = _read_excel(file_path)
+    else:
+        # Não esperado, mas por segurança
+        raise SpreadsheetReadError(f"Extensão não suportada: {suffix}")
+
+    if df.is_empty():
+        raise SpreadsheetReadError(f"Planilha vazia (0 linhas): {file_path}")
+
+    return df
+
+
+def _read_csv(file_path: Path) -> pl.DataFrame:
+    encodings = ["utf-8", "latin-1"]
+    last_error = None
+
+    for enc in encodings:
+        try:
+            return pl.read_csv(file_path, encoding=enc)
+        except Exception as e:
+            last_error = e
+
+    raise SpreadsheetReadError(
+        f"Não foi possível ler o arquivo CSV '{file_path}' com UTF-8 ou Latin-1. "
+        f"Último erro: {last_error}"
+    )
+
+
+def _read_excel(file_path: Path) -> pl.DataFrame:
+    engines = ["calamine", "openpyxl"]
+    last_error = None
+
+    for engine in engines:
+        try:
+            return pl.read_excel(file_path, engine=engine)
+        except Exception as e:
+            last_error = e
+
+    raise SpreadsheetReadError(
+        f"Não foi possível ler o arquivo Excel '{file_path}' "
+        f"com as engines 'calamine' e 'openpyxl'. Último erro: {last_error}"
+    )
+Você vai gerar código Python para mapear nomes de colunas de planilhas
+brasileiras (nomes variados/ambíguos) para um schema padronizado, usando
+RapidFuzz. Siga exatamente o que está especificado.
+
+CONTEXTO:
+Já existe ingestion/reader.py com read_spreadsheet(file_path) -> pl.DataFrame,
+que lê a planilha bruta sem nenhuma normalização de nome de coluna.
+
+Este é o domínio "Estoque" (V1). Os campos obrigatórios do schema-alvo
+que o motor de cálculo vai precisar são:
+
+  - sku (identificador do item)
+  - quantidade (quantidade em estoque)
+  - custo_unitario (custo unitário do item, em R$)
+  - ultima_movimentacao (data da última movimentação/venda)
+  - historico_vendas (quantidade vendida no período — pode vir da
+    planilha de vendas, não da de estoque)
+
+Campos opcionais:
+  - categoria
+  - nome_produto
+
+TAREFA:
+Criar um arquivo ingestion/column_mapper.py com:
+
+1. Um dicionário de sinônimos curado, cobrindo variações comuns em
+   planilhas brasileiras de estoque/vendas, por exemplo:
+
+   SINONIMOS = {
+       "sku": ["sku", "codigo", "código", "cod", "cod. produto",
+               "codigo produto", "referencia", "referência", "ref"],
+       "quantidade": ["quantidade", "qtd", "qtd.", "qtde", "estoque",
+                      "estoque atual", "saldo", "saldo estoque"],
+       "custo_unitario": ["custo", "custo unitario", "custo unitário",
+                          "valor unitario", "valor unitário", "preco custo",
+                          "preço custo", "custo medio", "custo médio"],
+       "ultima_movimentacao": ["ultima movimentacao", "última movimentação",
+                                "data ultima venda", "última venda",
+                                "data movimentacao"],
+       "historico_vendas": ["vendas", "qtd vendida", "quantidade vendida",
+                             "vendas periodo", "total vendido"],
+       "categoria": ["categoria", "categoria produto", "grupo", "familia",
+                     "família"],
+       "nome_produto": ["produto", "nome produto", "descricao",
+                        "descrição", "nome"],
+   }
+
+   (o DeepSeek pode expandir essa lista com mais variações plausíveis,
+   mas mantenha esses como piso mínimo)
+
+2. Uma função:
+
+    def map_columns(df_columns: list[str]) -> dict[str, dict]:
+
+   Que recebe a lista de nomes de coluna crus da planilha (ex:
+   ["Cód. Produto", "Qtd.", "Descrição"]) e devolve um dicionário assim:
+
+    {
+        "sku": {
+            "source_column": "Cód. Produto",
+            "confidence_score": 0.95,
+            "mapping_strategy": "name_heuristic"
+        },
+        "quantidade": {
+            "source_column": "Qtd.",
+            "confidence_score": 0.88,
+            "mapping_strategy": "name_heuristic"
+        },
+        ...
+    }
+
+   Use rapidfuzz.process.extractOne (ou similar) para comparar cada
+   nome de coluna da planilha contra cada lista de sinônimos, normalizando
+   antes (lowercase, remover acentos, remover pontuação) para melhorar o
+   match. confidence_score deve ser um float entre 0 e 1 (RapidFuzz
+   retorna 0-100, normalize dividindo por 100).
+
+   Cada campo-alvo do schema (sku, quantidade, custo_unitario, etc.) deve
+   aparecer no dicionário de retorno no máximo uma vez, com a coluna de
+   melhor match. Se nenhuma coluna da planilha bater com confiança mínima
+   razoável (ex: acima de 0.5) para um campo, esse campo não aparece no
+   dicionário de retorno (fica de fora — a trava de confiança de T08 é
+   quem decide o que fazer com campo faltante, não é responsabilidade
+   desta função).
+
+   Uma mesma coluna da planilha não pode ser usada para mapear dois
+   campos-alvo diferentes — se houver conflito (mesma coluna sendo a
+   melhor opção pra dois campos), fica com o campo de maior confidence_score,
+   o outro campo tenta a segunda melhor opção disponível.
+
+3. Uma função auxiliar de normalização de texto:
+
+    def _normalize(text: str) -> str:
+
+   minúsculas, sem acento, sem pontuação, espaços múltiplos colapsados
+   em um só.
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/column_mapper.py, com todos os
+imports necessários (rapidfuzz, unicodedata ou similar para remover
+acento, re para pontuação).
+
+Devolva o código completo, sem resumir em bullets.
+Preciso gerar o arquivo ingestion/column_mapper.py com os sinônimos, função _normalize e map_columns conforme especificado.
+
+Preciso garantir:
+
+SINONIMOS: dicionário de campos-alvo para lista de sinônimos, expandir conforme plausível.
+
+_normalize: lower, remove acentos (usando unicodedata), remove pontuação (regex), colapsa espaços múltiplos.
+
+map_columns: recebe lista de nomes crus, retorna dict mapeando campo alvo para dicionário com source_column, confidence_score, mapping_strategy.
+
+A estratégia: para cada campo-alvo, calcular melhor coluna da planilha com base nos sinônimos normalizados. Para cada combinação (campo-alvo, coluna), aplicar _normalize no sinônimo e no nome da coluna, usar rapidfuzz.process.extractOne? O melhor é: para cada campo-alvo, tenho uma lista de sinônimos normalizados. Para cada coluna da planilha normalizada, usar rapidfuzz.fuzz.token_sort_ratio ou partial_ratio? O enunciado fala "comparar cada nome de coluna da planilha contra cada lista de sinônimos". Podemos usar rapidfuzz.process.extractOne em que a query é a coluna normalizada e as choices são os sinônimos normalizados para o campo. Ou o contrário. O melhor: para cada coluna, encontrar o campo-alvo que melhor combina. Mas cuidado com a restrição de cada campo-alvo aparecer no máximo uma vez e cada coluna não ser usada para dois campos.
+
+Uma abordagem: para cada campo-alvo, pegar a lista de sinônimos, e para cada coluna original, calcular similaridade máxima entre a coluna e qualquer sinônimo daquele campo (podemos usar process.extractOne coluna vs sinônimos, ou vice-versa). Isso nos dá uma pontuação. Depois ordenar todos os pares (campo-alvo, coluna) por pontuação decrescente, e atribuir gananciosamente, garantindo que cada coluna é usada uma vez e cada campo-alvo uma vez. Apenas considerar pontuação >= 0.5. Aí o campo-alvo que ficar sem coluna não aparece.
+
+A função map_columns deve retornar apenas campos que conseguiram mapeamento com confiança >= 0.5 (ou threshold definido). Acredito que a abordagem greedy com threshold funciona.
+
+Vou implementar:
+
+SINONIMOS expandido.
+
+_normalize: re.sub para remover pontuação, unicodedata.normalize('NFKD') para remover acentos, .lower(), .strip(), colapsar espaços.
+
+map_columns:
+
+Normalizar todos os nomes de colunas originais, mantendo mapeamento original -> normalizado.
+
+Para cada campo-alvo, criar uma lista de sinônimos normalizados.
+
+Para cada par (campo-alvo, coluna original), calcular a melhor similaridade entre os sinônimos normalizados do campo e a coluna normalizada. Pode-se usar rapidfuzz.fuzz.token_sort_ratio ou partial_ratio? Sugiro token_sort_ratio ou WRatio. O enunciado diz "comparar cada nome de coluna da planilha contra cada lista de sinônimos". Vou usar process.extractOne(coluna_normalizada, sinonimos_campo, scorer=fuzz.token_sort_ratio). Isso retorna (match, score, index). O score é 0-100. Dividir por 100.
+
+Montar uma lista de candidatos: (campo, coluna, score).
+
+Ordenar por score decrescente.
+
+Percorrer e atribuir, mantendo conjuntos de campos usados e colunas usadas. Só aceitar score >= 0.5.
+
+Se um campo já foi atribuído ou a coluna já foi usada, pular.
+
+Ao final, construir dict de resultado com os campos mapeados.
+
+Vou criar o threshold como 0.5. Se um campo não atinge threshold, não aparece.
+
+Precisa importar rapidfuzz. Podemos usar from rapidfuzz import fuzz, process.
+
+Vou escrever o código.
+
+Também preciso incluir init.py se não existir, mas é pedido só o column_mapper.py. Vou gerar o arquivo completo.
+
+Vou entregar o código.
+
+ingestion/column_mapper.py
+
+python
+import re
+import unicodedata
+from typing import Dict, List
+
+from rapidfuzz import fuzz, process
+
+SINONIMOS: Dict[str, List[str]] = {
+    "sku": [
+        "sku",
+        "codigo",
+        "código",
+        "cod",
+        "cod. produto",
+        "codigo produto",
+        "cod produto",
+        "referencia",
+        "referência",
+        "ref",
+        "item",
+        "codigo item",
+        "cod item",
+        "codigo do produto",
+        "id produto",
+        "product id",
+    ],
+    "quantidade": [
+        "quantidade",
+        "qtd",
+        "qtd.",
+        "qtde",
+        "estoque",
+        "estoque atual",
+        "saldo",
+        "saldo estoque",
+        "quantidade estoque",
+        "quantidade atual",
+        "qtd estoque",
+        "qtd atual",
+        "unidades",
+        "und",
+        "unds",
+    ],
+    "custo_unitario": [
+        "custo",
+        "custo unitario",
+        "custo unitário",
+        "valor unitario",
+        "valor unitário",
+        "preco custo",
+        "preço custo",
+        "custo medio",
+        "custo médio",
+        "custo unit",
+        "valor unit",
+        "preco unitario",
+        "preço unitário",
+        "custo aquisicao",
+        "custo aquisição",
+        "cmv",
+        "custo mercadoria",
+    ],
+    "ultima_movimentacao": [
+        "ultima movimentacao",
+        "última movimentação",
+        "data ultima venda",
+        "data última venda",
+        "última venda",
+        "data movimentacao",
+        "data movimentação",
+        "ultima venda",
+        "data ultima movimentacao",
+        "data última movimentação",
+        "dt ult mov",
+        "dt_ult_mov",
+        "ultima alteracao",
+        "última alteração",
+    ],
+    "historico_vendas": [
+        "vendas",
+        "qtd vendida",
+        "quantidade vendida",
+        "vendas periodo",
+        "total vendido",
+        "vendas historico",
+        "historico vendas",
+        "vendas passadas",
+        "qtd vendas",
+        "unidades vendidas",
+        "total de vendas",
+        "venda total",
+        "vendas acumuladas",
+    ],
+    "categoria": [
+        "categoria",
+        "categoria produto",
+        "grupo",
+        "familia",
+        "família",
+        "departamento",
+        "setor",
+        "tipo",
+        "classe",
+        "subcategoria",
+    ],
+    "nome_produto": [
+        "produto",
+        "nome produto",
+        "descricao",
+        "descrição",
+        "nome",
+        "nome do produto",
+        "produto nome",
+        "descricao produto",
+        "descrição produto",
+        "item descricao",
+    ],
+}
+
+THRESHOLD_CONFIANCA = 0.5
+
+
+def _normalize(text: str) -> str:
+    """
+    Normaliza uma string: minúsculas, remove acentos, remove pontuação,
+    colapsa espaços múltiplos em um único espaço.
+    """
+    # minúsculas
+    text = text.lower()
+    # remove acentos (decomposição NFKD)
+    text = unicodedata.normalize("NFKD", text).encode("ASCII", "ignore").decode("ASCII")
+    # remove pontuação (substitui por espaço, para não grudar palavras)
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    # colapsa espaços
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def map_columns(df_columns: List[str]) -> Dict[str, Dict]:
+    """
+    Mapeia os nomes de colunas da planilha para os campos padronizados
+    usando similaridade com sinônimos via RapidFuzz.
+
+    Args:
+        df_columns: lista de nomes originais das colunas da planilha.
+
+    Returns:
+        Dicionário no formato:
+        {
+            "campo_alvo": {
+                "source_column": "nome original",
+                "confidence_score": 0.95,
+                "mapping_strategy": "name_heuristic"
+            },
+            ...
+        }
+        Apenas campos com pelo menos uma correspondência >= THRESHOLD_CONFIANCA
+        são incluídos. Cada coluna da planilha é usada no máximo uma vez.
+    """
+    # Pré-normaliza as colunas originais, mantendo o original
+    col_norm_to_original: Dict[str, str] = {}
+    for col in df_columns:
+        col_norm = _normalize(col)
+        col_norm_to_original[col_norm] = col  # usa o primeiro caso se duplicado normalizado
+
+    # Candidatos: tuplas (campo_alvo, original, score)
+    candidatos: List[tuple] = []
+
+    for campo, sinonimos in SINONIMOS.items():
+        sinonimos_norm = [_normalize(s) for s in sinonimos]
+        # Para cada coluna normalizada única, calcula a máxima similaridade com sinônimos
+        for col_norm, col_original in col_norm_to_original.items():
+            # rapidfuzz.process.extractOne retorna (match, score, index)
+            result = process.extractOne(
+                col_norm,
+                sinonimos_norm,
+                scorer=fuzz.token_sort_ratio,
+            )
+            if result is not None:
+                _, score, _ = result
+                score_normalized = score / 100.0
+                if score_normalized >= THRESHOLD_CONFIANCA:
+                    candidatos.append((campo, col_original, score_normalized))
+
+    # Ordena por score decrescente
+    candidatos.sort(key=lambda x: x[2], reverse=True)
+
+    mapped_fields: Dict[str, Dict] = {}
+    used_columns: set = set()
+    used_target_fields: set = set()
+
+    for campo, col_original, score in candidatos:
+        if campo in used_target_fields:
+            continue
+        if col_original in used_columns:
+            continue
+        mapped_fields[campo] = {
+            "source_column": col_original,
+            "confidence_score": score,
+            "mapping_strategy": "name_heuristic",
+        }
+        used_target_fields.add(campo)
+        used_columns.add(col_original)
+
+    return mapped_fields
+Você vai gerar código Python para sanitizar valores monetários em
+formato brasileiro antes da validação de schema, e uma checagem
+complementar de tipo de dado para reforçar o mapeamento de coluna
+feito por nome (T05).
+
+CONTEXTO:
+Já existem:
+- ingestion/reader.py: read_spreadsheet(file_path) -> pl.DataFrame
+  (leitura bruta, sem normalização)
+- ingestion/column_mapper.py: map_columns(df_columns) -> dict, que
+  mapeia nomes de coluna crus para campos-alvo (sku, quantidade,
+  custo_unitario, etc.) com confidence_score.
+
+Valores monetários em planilhas brasileiras chegam sujos, formatos como:
+  "R$ 1.500,50" | "R$1.500,50" | "1.500,50" | "- R$
+We need to produce a Python code for sanitizing Brazilian currency values before schema validation, and a complementary data type check to reinforce column mapping done by name (from T05). The context:
+
+Already have ingestion/reader.py and ingestion/column_mapper.py.
+
+This task: create a file ingestion/sanitizer.py with functions to sanitize monetary values and check column types to reinforce mapping.
+
+Specifications:
+
+TASK: Create a file ingestion/sanitizer.py with:
+
+A function sanitize_currency(text: str) -> float | None:
+
+Removes "R$", currency symbols, whitespace.
+
+Handles Brazilian decimal separator: "1.500,50" -> 1500.50 (dots as thousands separators, comma as decimal).
+
+Also handle negative values: may be prefixed with "-", "–", or trailing "-". Ex: "- 1.500,50", "1.500,50-", "R$ -1.500,50".
+
+Returns float if successful, None if cannot parse.
+
+Input may be None -> return None.
+
+Strips any leading/trailing whitespace, non-breaking spaces (\u00A0).
+
+If after cleaning there's no digits, return None.
+
+A function check_column_type(series: pl.Series, expected_type: str) -> float:
+
+Takes a Polars Series (the raw column values as read) and an expected_type string (e.g., "numeric", "currency", "date", "text").
+
+For each expected_type, define a scoring: proportion of non-null values that can be successfully parsed/converted to the target type.
+
+For "numeric": try converting to float (after sanitizing currency maybe? But here we have a separate sanitize_currency, so maybe numeric means plain float numbers with dot decimal? But in Brazilian context, numbers may be 1500.50, but with dot as decimal and no thousands separators, or maybe both. Probably it's safe: try to cast to Float64 in Polars (strict=False) and count how many succeed. Or use a regex to detect numbers. We'll define: for each value, attempt to parse as a standard float (allowing standard decimal separators? Polars cast will treat string like "1500.50" as float, but "1.500,50" would fail unless sanitized. So for "numeric", we might also apply sanitize_currency first? But the task says "sanitize currency values" separately, and then "check_column_type" to reinforce mapping. So maybe we want to detect if the column is a monetary column by checking if many values match the Brazilian currency pattern. So expected_type "currency" would use sanitize_currency and check success rate. "numeric" could check for standard numeric pattern (no currency symbols, maybe with dot as decimal). "date" check parsing with multiple date formats, "text" maybe just not empty. Scoring as float 0.0-1.0.
+
+The idea: after mapping by name, we can use this function to verify that a column mapped as "custo_unitario" actually contains mostly numeric/currency data, and possibly adjust confidence. But the current task only asks to create the function, not integrate with mapper yet.
+
+A helper _is_currency_pattern(value: str) -> bool that checks if a string matches Brazilian currency patterns (R$, thousand dots, comma decimal, negative signs). Might be used inside check_column_type for "currency". But the main spec: create sanitize_currency and check_column_type. The description: "Criar também a função check_column_type(series, expected_type) -> float que retorna um score de 0 a 1 indicando qual proporção dos valores da coluna consegue ser interpretada como o tipo esperado." So it's a generic type scorer.
+
+We need to produce the full code of ingestion/sanitizer.py with imports (polars as pl, re).
+
+Let's outline:
+
+sanitize_currency:
+
+Input: text (str | None)
+
+If text is None, return None.
+
+Strip whitespace, non-breaking spaces (\u00A0).
+
+Remove currency symbols: "R
+"
+(
+w
+i
+t
+h
+o
+r
+w
+i
+t
+h
+o
+u
+t
+s
+p
+a
+c
+e
+)
+,
+m
+a
+y
+b
+e
+"
+R
+"(withorwithoutspace),maybe"R", "R
+"
+,
+e
+t
+c
+.
+U
+s
+e
+r
+e
+g
+e
+x
+:
+r
+′
+[
+R
+",etc.Useregex:r 
+′
+ [R]' but careful with ?'? Actually "R
+"
+i
+s
+l
+i
+t
+e
+r
+a
+l
+.
+W
+e
+′
+l
+l
+r
+e
+m
+o
+v
+e
+a
+n
+y
+o
+c
+c
+u
+r
+r
+e
+n
+c
+e
+s
+o
+f
+"
+R
+"isliteral.We 
+′
+ llremoveanyoccurrencesof"R" optionally with spaces around.
+
+Then handle negative signs: common Brazilian negative can be trailing minus, e.g., "1.500,50-". We'll normalize: if starts with '(' and ends with ')'? Not mentioned. But they said: "- 1.500,50" or "R$ -1.500,50" or "1.500,50-". So we'll check if there's a leading minus, or a trailing minus after digits/comma/dot. We'll strip any leading/trailing whitespace again, then look for pattern: optional minus at beginning (maybe with space), then the number, then optional minus at end. We'll capture sign. Strategy: remove any non-digit, non-comma, non-dot characters except the minus sign. Then detect minus at start or end. Example: after stripping currency symbols and spaces, we have e.g., "-1.500,50" or "1.500,50-". We'll check if first character is '-', if so, it's negative; else if last character is '-', it's negative; remove those minuses. Also handle minus with space: "- 1.500,50" -> after removing spaces, becomes "-1.500,50". So okay.
+
+Now we have a cleaned string like "1.500,50" or "1500.50" (if dot decimal). We need to parse Brazilian format: dot as thousands, comma as decimal. However, some numbers may already be in standard format without thousands separator (e.g., "1500,50"). So algorithm: If string contains both comma and dot, we assume dot is thousands separator, comma is decimal. Then remove dots, replace comma with dot -> "1500.50". If string contains only comma, and no dot, then comma is decimal, replace with dot -> "1500.50" (if only one comma). If only dot, and maybe no comma, treat dot as decimal (standard). So need to decide based on last occurrence of comma or dot. Brazilian format: decimal is always comma, thousands is dot. So if both present, dot is thousands, comma decimal. If only comma, that's decimal. If only dot, that's decimal? In Brazilian numbers, you'd rarely see a dot as decimal; it's always comma. But some may export with dot decimal if Excel locale is English. We'll implement a heuristic: if there is a comma, assume comma is decimal separator, and any dots are thousands separators (remove them). If no comma but there's a dot, assume dot is decimal separator (remove all others if multiple? unlikely). But we can just use pattern: remove all dots (thousands separators) and then replace comma with dot. If there is no comma, leave dot as is. So: if ',' in string: remove all '.', replace ',' with '.'. Else if '.' in string: maybe it's already standard, leave as is (but ensure only one decimal point). We'll then attempt float conversion.
+
+Edge: string like "1,500.50" (English format) could be misinterpreted. But this is specifically Brazilian context, so we prioritize comma as decimal. So our rule is: if ',' present, treat comma as decimal and dots as thousands. That covers "1.500,50" -> 1500.50; "1500,50" -> 1500.50; "1,500" (integer with thousands) -> 1500.0. So good.
+
+After conversion attempt, return float if successful, else None.
+
+check_column_type:
+
+Input: pl.Series, expected_type: str. Possible values: "numeric", "currency", "date", "text".
+
+Compute non-null count. For each non-null value (as Python scalar), try to parse according to expected_type, and count successes. Return success rate = successes / non_null_count. If all null, return 0.0.
+
+For "currency": for each value, if value is None, skip; else convert to string (since Series could be of any type, e.g., already numeric). Apply sanitize_currency, if not None, success.
+
+For "numeric": try to convert to float using standard parsing: attempt to cast via float() after removing any possible thousands separators? But to be robust, we'll try to interpret as Python float. Since we have sanitize_currency that can handle many formats, we might reuse it? But "numeric" is not necessarily currency, it could be plain numbers like "1500.5" or "1.500,5" (if the column was accidentally mapped as numeric but actually is a Brazilian formatted number without R
+)
+.
+S
+o
+w
+e
+c
+a
+n
+a
+l
+s
+o
+a
+p
+p
+l
+y
+s
+a
+n
+i
+t
+i
+z
+e
+c
+u
+r
+r
+e
+n
+c
+y
+(
+w
+h
+i
+c
+h
+h
+a
+n
+d
+l
+e
+s
+B
+r
+a
+z
+i
+l
+i
+a
+n
+n
+u
+m
+b
+e
+r
+f
+o
+r
+m
+a
+t
+s
+)
+f
+o
+r
+"
+n
+u
+m
+e
+r
+i
+c
+"
+t
+y
+p
+e
+a
+s
+w
+e
+l
+l
+,
+b
+e
+c
+a
+u
+s
+e
+i
+t
+′
+s
+g
+e
+n
+e
+r
+i
+c
+n
+u
+m
+b
+e
+r
+p
+a
+r
+s
+i
+n
+g
+.
+S
+o
+w
+e
+′
+l
+l
+d
+e
+f
+i
+n
+e
+:
+f
+o
+r
+"
+n
+u
+m
+e
+r
+i
+c
+"
+,
+w
+e
+′
+l
+l
+t
+r
+y
+s
+a
+n
+i
+t
+i
+z
+e
+c
+u
+r
+r
+e
+n
+c
+y
+(
+w
+h
+i
+c
+h
+w
+i
+l
+l
+w
+o
+r
+k
+f
+o
+r
+p
+l
+a
+i
+n
+n
+u
+m
+b
+e
+r
+s
+w
+i
+t
+h
+c
+o
+m
+m
+a
+d
+e
+c
+i
+m
+a
+l
+a
+n
+d
+d
+o
+t
+t
+h
+o
+u
+s
+a
+n
+d
+s
+,
+a
+n
+d
+a
+l
+s
+o
+s
+t
+a
+n
+d
+a
+r
+d
+d
+o
+t
+d
+e
+c
+i
+m
+a
+l
+)
+.
+I
+f
+s
+a
+n
+i
+t
+i
+z
+e
+c
+u
+r
+r
+e
+n
+c
+y
+r
+e
+t
+u
+r
+n
+s
+a
+f
+l
+o
+a
+t
+,
+i
+t
+′
+s
+c
+o
+n
+s
+i
+d
+e
+r
+e
+d
+a
+s
+u
+c
+c
+e
+s
+s
+.
+S
+o
+n
+u
+m
+e
+r
+i
+c
+a
+n
+d
+c
+u
+r
+r
+e
+n
+c
+y
+s
+h
+a
+r
+e
+t
+h
+e
+s
+a
+m
+e
+u
+n
+d
+e
+r
+l
+y
+i
+n
+g
+p
+a
+r
+s
+i
+n
+g
+,
+b
+u
+t
+c
+u
+r
+r
+e
+n
+c
+y
+e
+x
+p
+e
+c
+t
+s
+t
+h
+e
+p
+r
+e
+s
+e
+n
+c
+e
+o
+f
+"
+R
+).Sowecanalsoapplysanitize 
+c
+​
+ urrency(whichhandlesBraziliannumberformats)for"numeric"typeaswell,becauseit 
+′
+ sgenericnumberparsing.Sowe 
+′
+ lldefine:for"numeric",we 
+′
+ lltrysanitize 
+c
+​
+ urrency(whichwillworkforplainnumberswithcommadecimalanddotthousands,andalsostandarddotdecimal).Ifsanitize 
+c
+​
+ urrencyreturnsafloat,it 
+′
+ sconsideredasuccess.Sonumericandcurrencysharethesameunderlyingparsing,butcurrencyexpectsthepresenceof"R"? Actually the spec might differentiate: currency columns will often have "R
+"
+s
+y
+m
+b
+o
+l
+,
+b
+u
+t
+a
+f
+t
+e
+r
+m
+a
+p
+p
+i
+n
+g
+w
+e
+m
+i
+g
+h
+t
+n
+o
+t
+h
+a
+v
+e
+r
+e
+m
+o
+v
+e
+d
+i
+t
+.
+T
+h
+e
+s
+a
+n
+i
+t
+i
+z
+e
+c
+u
+r
+r
+e
+n
+c
+y
+f
+u
+n
+c
+t
+i
+o
+n
+i
+s
+d
+e
+s
+i
+g
+n
+e
+d
+t
+o
+h
+a
+n
+d
+l
+e
+R
+"symbol,butaftermappingwemightnothaveremovedit.Thesanitize 
+c
+​
+ urrencyfunctionisdesignedtohandleR and other symbols. So we can treat "currency" and "numeric" both using sanitize_currency, but maybe "currency" also checks that the original string contains a currency indicator as additional validation? The spec doesn't require that; it's just type scoring. I'll keep it simple: for "numeric" and "currency", both use sanitize_currency. For "date", attempt to parse using dateutil.parser or common formats (dd/mm/yyyy, etc.) and see if success. For "text", any non-null string is fine, but maybe check that it's not purely numeric? No, just treat any non-null as success. Actually scoring for text would be 1.0 if all values are strings (or any type). But to make it meaningful, maybe we can check that the column contains mostly non-numeric-like values? The spec doesn't specify, we'll keep it simple: success if the value is not None and can be represented as string (which always true). So text_score = proportion of non-null values. That's trivial.
+
+Better: For "text", we can define that a value is considered text if it's not interpretable as currency/numeric. But that's not the purpose. The purpose is to verify if the column is actually of the expected type. So if the expected type is text, then as long as there's some data, it's fine. But maybe they want to see that it doesn't contain lots of numbers. I'll just return 1.0 for all non-null.
+
+But to be useful, the "text" scoring should probably be high if the values are long strings with letters, not just digits. We'll implement a simple check: if the value (string) contains at least one letter (after stripping) or if it fails numeric parsing, then success; otherwise if it's purely numeric or currency, it's a non-match. So we can compute: proportion of non-null values that are not successfully parsed as numeric/currency. That gives a meaningful score. That seems logical: a "text" column should contain mostly non-numeric data. So we can define: for "text", attempt to parse as numeric/currency; if fails, count as success; if succeeds (so it's a number), count as failure. So the score is ratio of non-numeric values. That aligns with the idea of reinforcing mapping. I'll adopt that.
+
+For "date": we can use dateutil.parser.parse with fuzzy=False, or a set of custom formats (dayfirst=True because Brazil uses dd/mm/yyyy). If parsing succeeds, success.
+
+Implementation details:
+
+For performance, we can use Polars expressions to compute counts, but it's simpler to iterate over non-null values using series.drop_nulls().to_list() and process in Python. Not huge datasets. So okay.
+
+Use dateutil.parser if available? Might be heavy. Can use datetime.strptime with several formats. But to be robust, we can try a few common Brazilian formats: "%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d", "%d-%m-%Y", and also pandas.to_datetime would be easier but we have Polars, we can use pl.Series.str.strptime but that's limited. We'll do manual attempt: for each string, try a series of formats, if any works, success. We'll define a list of date formats.
+
+Edge cases: Series might be of type Float64 (already parsed as numbers by Polars) if read_csv/read_excel inferred types. But the idea is that these columns are originally read as raw strings because we want to sanitize before type conversion. In practice, read_spreadsheet in T04 may return a DataFrame with columns of mixed types (Polars tries to infer). So we should handle values that are not strings: if value is float/int, it's not a date or text, but for numeric/currency scoring, we treat it as a success automatically (since already numeric). So in check_column_type, we'll iterate over values, convert each to string representation for parsing. But if the value is already a float, sanitize_currency should still work? We can accept any type, convert to string. So we'll do: if value is None, skip; else str_val = str(value). Then apply checks.
+
+Return score as float.
+
+Also the task may mention "checagem complementar de tipo de dado para reforçar o mapeamento de coluna feito por nome". So the function is used to get a confidence score based on data types that can be combined with the name-based score. Not required to integrate here.
+
+Now produce full code.
+
+Also, the helper _is_currency_pattern could be part of sanitize_currency but not needed separately; we can embed the logic.
+
+Let's write code.
+
+Will include imports: re, unicodedata? Not needed for sanitize_currency if we don't do accent removal. But currency symbols are ASCII. No need for unicodedata.
+
+We'll define:
+
+import re
+from typing import Optional
+import polars as pl
+from datetime import datetime
+
+def sanitize_currency(text: Optional[str]) -> Optional[float]:
+if text is None:
+return None
+s = text.strip()
+
+replace non-breaking space
+s = s.replace('\u00A0', ' ').strip()
+
+Remove currency symbol (R
+,
+R
+,R with spaces, also just R$)
+s = re.sub(r'R$\s*', '', s, flags=re.IGNORECASE)
+s = s.strip()
+
+Handle negative signs: trailing minus or leading minus
+negative = False
+
+Check for parentheses? Not specified, skip.
+if s.startswith('(') and s.endswith(')'):
+
+Accounting negative format: (1.500,50)
+s = s[1:-1].strip()
+negative = True
+else:
+
+leading minus
+if s.startswith('-'):
+negative = True
+s = s[1:].strip()
+
+trailing minus
+if s.endswith('-'):
+negative = True
+s = s[:-1].strip()
+
+Remove any whitespace again
+s = s.strip()
+if not s:
+return None
+
+Now parse number: Brazilian format
+Replace thousands separators if comma used as decimal
+if ',' in s:
+
+Remove all dots (thousands separators) and replace comma with dot
+s = s.replace('.', '')
+s = s.replace(',', '.')
+
+else maybe standard decimal dot
+Remove any non-numeric except dot and maybe minus already handled
+s = re.sub(r'[^\d.]', '', s) # remove any remaining non-digit, non-dot
+if not s:
+return None
+try:
+value = float(s)
+if negative:
+value = -value
+return value
+except ValueError:
+return None
+
+def check_column_type(series: pl.Series, expected_type: str) -> float:
+non_null = series.drop_nulls()
+total = non_null.len()
+if total == 0:
+return 0.0
+if expected_type in ("numeric", "currency"):
+
+For both, use sanitize_currency
+successes = 0
+for val in non_null.to_list():
+str_val = str(val)
+if sanitize_currency(str_val) is not None:
+successes += 1
+return successes / total
+elif expected_type == "date":
+successes = 0
+date_formats = [
+"%d/%m/%Y",
+"%d/%m/%y",
+"%Y-%m-%d",
+"%d-%m-%Y",
+"%d.%m.%Y",
+"%Y/%m/%d",
+"%d/%m/%Y %H:%M:%S",
+"%Y-%m-%d %H:%M:%S",
+]
+for val in non_null.to_list():
+str_val = str(val).strip()
+if _try_parse_date(str_val, date_formats):
+successes += 1
+return successes / total
+elif expected_type == "text":
+
+Success if not numeric-like
+successes = 0
+for val in non_null.to_list():
+str_val = str(val).strip()
+if not str_val:
+continue
+
+If sanitize_currency returns a number, it's numeric, so not text.
+if sanitize_currency(str_val) is not None:
+
+it's numeric, so not a success for text
+pass
+else:
+
+contains non-numeric characters
+successes += 1
+return successes / total
+else:
+raise ValueError(f"Unknown expected_type: {expected_type}")
+
+def _try_parse_date(date_str: str, formats: list) -> bool:
+for fmt in formats:
+try:
+datetime.strptime(date_str, fmt)
+return True
+except ValueError:
+continue
+return False
+
+text
+
+But also, we might want to include a function `_is_currency_pattern` as the task mentioned? The description says: "Criar também a função check_column_type(series, expected_type) -> float que retorna um score de 0 a 1 ..." and earlier it said "uma checagem complementar de tipo de dado para reforçar o mapeamento de coluna feito por nome (T05)." So no explicit helper needed. But they might expect a separate function `_is_currency_pattern` not in the spec. But the spec says: "Criar um arquivo ingestion/sanitizer.py com: ..." then lists sanitize_currency and check_column_type. It didn't ask for _is_currency_pattern. However, it's mentioned "Criar também a função check_column_type ...". No helper pattern. So we'll skip.
+
+Now we need to produce the full file with docstrings and comments.
+
+Also note: the input series could be of any dtype; to_list() will return Python objects. For dates, if the series is already datetime, then to_list() will give datetime objects, str() will give "2023-01-01 00:00:00" which might still parse with dateutil? datetime.strptime would parse it if the format matches. That could work.
+
+But we should ensure that if the value is already a date/datetime object, we consider it a date success. So in date check, if isinstance(val, (datetime, date)), treat as success. Similarly for numeric, if isinstance(val, (int, float)) and not bool, we can treat as success. So let's adjust:
+
+- For numeric/currency: if value is already a number (int/float) and not bool, treat as success without going through string parsing. For bool, str(True) is "True", sanitize_currency would fail. So we'll check type: if isinstance(val, (int, float)) and not isinstance(val, bool): success. But also could be decimal.Decimal? not common. We'll ignore.
+- For date: if isinstance(val, (datetime, date)): success. For string, use parsing.
+
+Adjust check_column_type accordingly.
+
+We'll produce the final code.
+ingestion/sanitizer.py
+
+python
+import re
+from datetime import date, datetime
+from typing import Optional, List
+
+import polars as pl
+
+
+def sanitize_currency(text: Optional[str]) -> Optional[float]:
+    """
+    Converte uma string representando valor monetário brasileiro em float.
+
+    Trata:
+    - Símbolo "R$", espaços, quebras de linha.
+    - Separador de milhar com '.' e decimal com ',' (ex: "1.500,50" -> 1500.50).
+    - Valores negativos usando '-', '–' ou formato contábil entre parênteses.
+    - Espaço não-quebrável (\\u00A0).
+
+    Retorna o float se bem-sucedido, None caso contrário.
+    """
+    if text is None:
+        return None
+
+    # Normaliza espaços e caracteres especiais
+    s = text.strip()
+    s = s.replace('\u00A0', ' ')  # non-breaking space
+    s = re.sub(r'\s+', ' ', s).strip()
+
+    # Remove símbolo monetário (R$) com possíveis espaços
+    s = re.sub(r'R\$\s*', '', s, flags=re.IGNORECASE)
+    s = s.strip()
+
+    # Detecta sinal negativo
+    negative = False
+    # Formato contábil: (valor)
+    if s.startswith('(') and s.endswith(')'):
+        s = s[1:-1].strip()
+        negative = True
+    else:
+        # Sinal '-' no início (com possível espaço)
+        if re.match(r'^[-–]\s*', s):
+            negative = True
+            s = re.sub(r'^[-–]\s*', '', s)
+        # Sinal '-' no final (comum no Brasil)
+        if re.search(r'\s*[-–]$', s):
+            negative = True
+            s = re.sub(r'\s*[-–]$', '', s)
+
+    s = s.strip()
+    if not s:
+        return None
+
+    # Substitui separadores no padrão brasileiro
+    if ',' in s:
+        # Assume vírgula como decimal; pontos como milhar
+        s = s.replace('.', '')      # remove milhares
+        s = s.replace(',', '.')     # decimal para ponto
+    # Se não há vírgula, pode já estar com ponto decimal
+    # Remove qualquer caractere restante que não seja dígito ou ponto
+    s = re.sub(r'[^\d.]', '', s)
+
+    if not s:
+        return None
+
+    try:
+        value = float(s)
+        if negative:
+            value = -value
+        return value
+    except ValueError:
+        return None
+
+
+def check_column_type(series: pl.Series, expected_type: str) -> float:
+    """
+    Calcula um score (0.0 a 1.0) que indica a proporção de valores
+    da coluna que podem ser interpretados como o tipo esperado.
+
+    Tipos aceitos:
+    - "numeric" / "currency": usa sanitize_currency (também aceita floats puros)
+    - "date": tenta interpretar com formatos comuns (dd/mm/yyyy, etc.)
+    - "text": valores que não são numéricos/monetários são contabilizados
+      como sucesso; números puros reduzem o score.
+
+    Se a coluna não tiver valores não-nulos, retorna 0.0.
+    """
+    non_null = series.drop_nulls()
+    total = non_null.len()
+    if total == 0:
+        return 0.0
+
+    if expected_type in ("numeric", "currency"):
+        successes = 0
+        for val in non_null.to_list():
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                successes += 1
+            else:
+                s = str(val)
+                if sanitize_currency(s) is not None:
+                    successes += 1
+        return successes / total
+
+    elif expected_type == "date":
+        successes = 0
+        date_formats: List[str] = [
+            "%d/%m/%Y",
+            "%d/%m/%y",
+            "%Y-%m-%d",
+            "%d-%m-%Y",
+            "%d.%m.%Y",
+            "%Y/%m/%d",
+            "%d/%m/%Y %H:%M:%S",
+            "%Y-%m-%d %H:%M:%S",
+        ]
+        for val in non_null.to_list():
+            if isinstance(val, (datetime, date)):
+                successes += 1
+            else:
+                s = str(val).strip()
+                if _try_parse_date(s, date_formats):
+                    successes += 1
+        return successes / total
+
+    elif expected_type == "text":
+        successes = 0
+        for val in non_null.to_list():
+            s = str(val).strip()
+            if not s:
+                continue
+            # Se sanitize_currency retornar número, o conteúdo é numérico → não é "text"
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                # é numérico puro, conta como não-texto
+                pass
+            elif sanitize_currency(s) is not None:
+                # texto que representa número
+                pass
+            else:
+                successes += 1
+        return successes / total
+
+    else:
+        raise ValueError(
+            f"Tipo esperado desconhecido: '{expected_type}'. "
+            "Use 'numeric', 'currency', 'date' ou 'text'."
+        )
+
+
+def _try_parse_date(date_str: str, formats: List[str]) -> bool:
+    """Retorna True se date_str puder ser interpretada com algum dos formatos fornecidos."""
+    for fmt in formats:
+        try:
+            datetime.strptime(date_str, fmt)
+            return True
+        except ValueError:
+            continue
+    return False
+O arquivo ingestion/sanitizer.py que você gerou não atende à
+especificação. Refaça com as seguintes correções obrigatórias:
+
+1. Renomeie sanitize_currency para sanitize_currency_to_float, com esta
+   assinatura:
+
+       def sanitize_currency_to_float(value) -> float | None:
+
+   Aceita value como str, float, int ou None.
+
+2. Mudança de comportamento CRÍTICA: se o valor for None, string vazia
+   ou só espaços, retorne None (isso é esperado, célula vazia é
+   diferente de dado corrompido). MAS se o valor for uma string não-vazia
+   que, depois de toda a limpeza (remover R$, espaços, pontos de milhar,
+   trocar vírgula por ponto, tratar parênteses/sinal negativo), ainda
+   não resultar em um número válido, você DEVE levantar:
+
+       raise ValueError(f"Valor monetário inválido: '{value}'")
+
+   Não retorne None nem 0 nesse caso — dado corrompido tem que estourar
+   erro, não desaparecer silenciosamente.
+
+3. Se o valor já for float ou int (e não bool), retorne float(value)
+   direto, sem tentar re-processar como string.
+
+4. Adicione esta função nova, que ainda não existe no arquivo:
+
+       def sanitize_dataframe_currency_columns(
+           df: pl.DataFrame, columns: list[str]
+       ) -> pl.DataFrame:
+           """Aplica sanitize_currency_to_float em cada coluna informada,
+           substituindo o conteúdo por float. Lança a mesma exceção da
+           função individual se algum valor da coluna for inválido."""
+
+   Use df.with_columns() com map_elements ou expressão equivalente do
+   Polars para aplicar a função em cada coluna da lista.
+
+5. Mantenha check_column_type e _try_parse_date como estão, não precisa
+   mexer nelas — são um bônus válido, só não fazem parte do requisito
+   principal.
+
+6. Adicione no final do arquivo, dentro de `if __name__ == "__main__":`,
+   pelo menos 8 exemplos de teste chamando sanitize_currency_to_float,
+   cobrindo: "R$ 1.500,50", "R$1.500,50", "1.500,50", "- R$ 1.500,00",
+   "(1.500,00)", "1500.50" (já correto), 1500.50 (float puro), e um caso
+   de valor inválido tipo "N/A" — para esse último, capture a exceção
+   com try/except e imprima a mensagem de erro, não deixe o script
+   quebrar no meio dos testes.
+
+Devolva o arquivo ingestion/sanitizer.py completo, sem resumir em
+bullets.
+We need to regenerate the sanitizer.py file according to the corrections.
+
+Key changes:
+
+rename sanitize_currency to sanitize_currency_to_float, signature: def sanitize_currency_to_float(value) -> float | None:
+
+Accept value: str, float, int, None.
+
+If None, empty string, or whitespace-only string -> return None.
+
+If already float/int (not bool) -> return float(value).
+
+If string non-empty after stripping: apply cleaning (remove R$, spaces, dots, convert comma to dot, handle parentheses/negative signs). If after all cleaning it fails to parse as float, raise ValueError with message including original value.
+
+Add sanitize_dataframe_currency_columns(df, columns) that applies the function per column using Polars map_elements.
+
+We'll keep check_column_type and _try_parse_date unchanged.
+
+The example at the end should test:
+
+"R$ 1.500,50" -> 1500.50
+
+"R$1.500,50" -> 1500.50
+
+"1.500,50" -> 1500.50
+
+"- R$ 1.500,00" -> -1500.0
+
+"(1.500,00)" -> -1500.0
+
+"1500.50" -> 1500.5
+
+1500.50 (float pure) -> 1500.5
+
+"N/A" -> expect ValueError, catch and print.
+
+Make sure to handle bool input? The spec says "float, int or None" and not bool, so we can add a check if isinstance(value, bool) treat as None? Actually the spec says if value is float or int (and not bool) return float(value). So if bool, we should not treat as number; but maybe fall through to string processing? If bool is passed, converting str(bool) would be "True"/"False", which would fail validation and raise ValueError, which might be acceptable but better to handle. But spec didn't mention bool, so we can ignore; but we can add a guard: if isinstance(value, bool): return None or raise ValueError? I'd treat bool as unexpected, probably treat as None (since not numeric) to avoid crashing. However, the spec says: "Aceita value como str, float, int ou None." Bool is a subclass of int, but they explicitly said "float, int or None". In Python, bool is a subclass of int, so isinstance(True, int) is True. But they might want to exclude bool. We should check: if isinstance(value, bool): treat as None (or raise ValueError). I'll handle: if isinstance(value, bool): return None (since not a numeric value). That's safe. Or maybe we should raise ValueError because it's not a valid monetary value. I'll raise ValueError saying "Unexpected boolean value". But the spec didn't specify. I'll err on the side of raising an error for clarity. The spec says: "MAS se o valor for uma string não-vazia que, depois de toda a limpeza... ainda não resultar em um número válido, você DEVE levantar...". Bool converted to str would be "True"/"False", which after cleaning would be "true" or "false", not a number, so it would raise ValueError anyway if we treat it as string. Better to treat bool as an invalid input, and perhaps raise ValueError directly. I'll add a check: if isinstance(value, bool): raise ValueError(f"Valor monetário inválido (booleano): '{value}'"). That would be safe. However, we must ensure we don't break the dataframe function; but if a column contains bools, it's wrong data anyway.
+
+But wait, in sanitize_dataframe_currency_columns, the columns might contain mixed types, bools would be caught. I'll include that.
+
+Now for the Polars map_elements, we need to use pl.col(col).map_elements(sanitize_currency_to_float, return_dtype=pl.Float64). But we must ensure that the function raises ValueError for invalid values, which will cause the whole operation to fail, as desired.
+
+The sanitize_dataframe_currency_columns returns a new DataFrame with the columns converted.
+
+So, let's craft the full file.
+
+Note: The original check_column_type uses sanitize_currency (old name). We should rename its internal calls to sanitize_currency_to_float. Since we keep check_column_type, we need to update it to use the new name. It currently calls sanitize_currency(s). We'll replace with sanitize_currency_to_float(s) but note it expects return None on failure, but new function raises ValueError on invalid string. That would break check_column_type because it expects it to return None for invalid strings. So we must adjust check_column_type to catch ValueError and treat as failure. I'll update it accordingly.
+
+Update check_column_type's numeric branch:
+
+For each val, if isinstance(val, (int, float)) and not isinstance(val, bool): successes += 1
+
+else: s = str(val); try: result = sanitize_currency_to_float(s); if result is not None: successes += 1 else: pass (but if None, that means empty/whitespace -> skip, not numeric). If sanitize_currency_to_float returns None, it's not numeric. If it raises ValueError, that means invalid but non-empty -> not numeric, so not a success. So we can catch ValueError and treat as failure.
+
+I'll modify.
+
+Thus, final sanitizer.py will incorporate the changes.
+
+Now produce the answer with full code.
+
+ingestion/sanitizer.py
+
+python
+import re
+from datetime import date, datetime
+from typing import List, Optional, Union
+
+import polars as pl
+
+
+def sanitize_currency_to_float(value: Union[str, float, int, None]) -> Optional[float]:
+    """
+    Converte um valor monetário em formato brasileiro para float.
+
+    Aceita:
+        - str  : "R$ 1.500,50", "1.500,50", "(1.500,00)", etc.
+        - float: retorna float(value)
+        - int  : retorna float(value)
+        - None : retorna None
+
+    Strings vazias ou só com espaços retornam None.
+    Strings que, após limpeza, não representem número válido,
+    levantam ValueError com o valor original.
+    """
+    if value is None:
+        return None
+
+    if isinstance(value, bool):
+        raise ValueError(f"Valor monetário inválido (booleano): '{value}'")
+
+    if isinstance(value, (float, int)):
+        return float(value)
+
+    if not isinstance(value, str):
+        raise ValueError(f"Tipo inesperado para valor monetário: {type(value)}")
+
+    s = value.strip()
+    if not s:
+        return None  # string vazia ou só espaços
+
+    # Remove espaços não-quebráveis
+    s = s.replace('\u00A0', ' ').strip()
+
+    # Detecta sinal negativo
+    negative = False
+    if s.startswith('(') and s.endswith(')'):
+        s = s[1:-1].strip()
+        negative = True
+    else:
+        if re.match(r'^[-–]\s*', s):
+            negative = True
+            s = re.sub(r'^[-–]\s*', '', s)
+        if re.search(r'\s*[-–]$', s):
+            negative = True
+            s = re.sub(r'\s*[-–]$', '', s)
+
+    # Remove símbolo monetário (R$) com possíveis espaços
+    s = re.sub(r'R\$\s*', '', s, flags=re.IGNORECASE)
+
+    # Limpeza de separadores: vírgula decimal, ponto de milhar
+    s = s.strip()
+    if not s:
+        # Após remover símbolos, pode ter ficado vazio (ex: "R$" sem número)
+        raise ValueError(f"Valor monetário inválido: '{value}'")
+
+    # Se tem vírgula, assume formato brasileiro
+    if ',' in s:
+        # Remove pontos de milhar
+        s = s.replace('.', '')
+        # Substitui vírgula decimal por ponto
+        s = s.replace(',', '.')
+    # Remove quaisquer outros caracteres não numéricos (exceto ponto)
+    s = re.sub(r'[^\d.]', '', s)
+
+    if not s:
+        raise ValueError(f"Valor monetário inválido: '{value}'")
+
+    try:
+        result = float(s)
+        if negative:
+            result = -result
+        return result
+    except ValueError:
+        raise ValueError(f"Valor monetário inválido: '{value}'")
+
+
+def sanitize_dataframe_currency_columns(
+    df: pl.DataFrame, columns: List[str]
+) -> pl.DataFrame:
+    """
+    Aplica sanitize_currency_to_float a cada coluna informada,
+    convertendo os valores para float. Se algum valor não puder
+    ser convertido, a exceção original é propagada.
+    """
+    for col in columns:
+        df = df.with_columns(
+            pl.col(col)
+            .map_elements(sanitize_currency_to_float, return_dtype=pl.Float64)
+            .alias(col)
+        )
+    return df
+
+
+def check_column_type(series: pl.Series, expected_type: str) -> float:
+    """
+    Calcula um score (0.0 a 1.0) que indica a proporção de valores
+    da coluna que podem ser interpretados como o tipo esperado.
+
+    Tipos aceitos:
+    - "numeric" / "currency": usa sanitize_currency_to_float
+    - "date": tenta interpretar com formatos comuns (dd/mm/yyyy, etc.)
+    - "text": valores que não são numéricos/monetários são contabilizados
+      como sucesso; números puros reduzem o score.
+
+    Se a coluna não tiver valores não-nulos, retorna 0.0.
+    """
+    non_null = series.drop_nulls()
+    total = non_null.len()
+    if total == 0:
+        return 0.0
+
+    if expected_type in ("numeric", "currency"):
+        successes = 0
+        for val in non_null.to_list():
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                successes += 1
+            else:
+                s = str(val)
+                try:
+                    converted = sanitize_currency_to_float(s)
+                    if converted is not None:
+                        successes += 1
+                except ValueError:
+                    # Não é um número válido → não incrementa
+                    pass
+        return successes / total
+
+    elif expected_type == "date":
+        successes = 0
+        date_formats: List[str] = [
+            "%d/%m/%Y",
+            "%d/%m/%y",
+            "%Y-%m-%d",
+            "%d-%m-%Y",
+            "%d.%m.%Y",
+            "%Y/%m/%d",
+            "%d/%m/%Y %H:%M:%S",
+            "%Y-%m-%d %H:%M:%S",
+        ]
+        for val in non_null.to_list():
+            if isinstance(val, (datetime, date)):
+                successes += 1
+            else:
+                s = str(val).strip()
+                if _try_parse_date(s, date_formats):
+                    successes += 1
+        return successes / total
+
+    elif expected_type == "text":
+        successes = 0
+        for val in non_null.to_list():
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                # numérico puro → não conta como texto
+                continue
+            s = str(val).strip()
+            if not s:
+                continue
+            try:
+                if sanitize_currency_to_float(s) is not None:
+                    # string que representa um número → não é texto
+                    continue
+            except ValueError:
+                pass  # valor não numérico → é texto
+            successes += 1
+        return successes / total
+
+    else:
+        raise ValueError(
+            f"Tipo esperado desconhecido: '{expected_type}'. "
+            "Use 'numeric', 'currency', 'date' ou 'text'."
+        )
+
+
+def _try_parse_date(date_str: str, formats: List[str]) -> bool:
+    """Retorna True se date_str puder ser interpretada com algum dos formatos fornecidos."""
+    for fmt in formats:
+        try:
+            datetime.strptime(date_str, fmt)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+if __name__ == "__main__":
+    test_values = [
+        "R$ 1.500,50",
+        "R$1.500,50",
+        "1.500,50",
+        "- R$ 1.500,00",
+        "(1.500,00)",
+        "1500.50",
+        1500.50,
+        "N/A",
+    ]
+
+    for val in test_values:
+        try:
+            result = sanitize_currency_to_float(val)
+            print(f"{val!r:>15} -> {result}")
+        except ValueError as e:
+            print(f"{val!r:>15} -> ERRO: {e}")
+Você vai gerar código Python que consolida o resultado do mapeamento de
+coluna por nome (T05) com uma checagem de tipo/formato (T06), calcula um
+score de confiança final, e grava tudo na tabema column_mapping_log via
+SQLModel Session. Siga exatamente o que está especificado.
+
+CONTEXTO:
+Já existem:
+- ingestion/column_mapper.py: map_columns(df_columns) -> dict, retorna
+  {campo_alvo: {source_column, confidence_score, mapping_strategy}} com
+  base em similaridade de nome (RapidFuzz).
+- ingestion/sanitizer.py: check_column_type(series, expected_type) -> float
+  (0.0 a 1.0), retorna a proporção de valores de uma coluna que batem
+  com o tipo esperado ("numeric"/"currency"/"date"/"text").
+- models.py: classe ColumnMappingLog (SQLModel), com campos:
+  id, analysis_run_id, source_column, target_field, confidence_score,
+  mapping_strategy, required_human_review, llm_model (opcional),
+  human_confirmed (default False).
+- database.py: get_session().
+
+Mapa de tipo esperado por campo-alvo (usado pra checar com check_column_type):
+
+  TIPO_ESPERADO = {
+      "sku": "text",
+      "quantidade": "numeric",
+      "custo_unitario": "currency",
+      "ultima_movimentacao": "date",
+      "historico_vendas": "numeric",
+      "categoria": "text",
+      "nome_produto": "text",
+  }
+
+TAREFA:
+Criar um arquivo ingestion/mapping_logger.py com:
+
+1. Uma função:
+
+    def consolidate_and_log_mappings(
+        analysis_run_id: uuid.UUID,
+        df: pl.DataFrame,
+        session: Session,
+    ) -> dict[str, dict]:
+
+   Que:
+   a) Chama map_columns(df.columns) (de column_mapper.py) para obter o
+      mapeamento inicial por nome.
+   b) Para cada campo mapeado, pega a Series correspondente do df
+      (df[source_column]) e chama check_column_type(series,
+      TIPO_ESPERADO[campo]) para obter um score de confiança por tipo.
+   c) Calcula o confidence_score final como média ponderada:
+      0.7 * confidence_score_do_nome + 0.3 * score_de_tipo
+   d) Define required_human_review = True se o confidence_score final
+      estiver entre 0.5 (inclusive) e 0.85 (exclusive). Abaixo de 0.5
+      não deveria nem estar no dicionário (T05 já filtra isso, mas
+      trate defensivamente). Acima ou igual a 0.85, required_human_review
+      = False.
+   e) Para cada campo mapeado, cria um registro ColumnMappingLog com:
+      analysis_run_id, source_column, target_field=campo,
+      confidence_score (o final consolidado, arredondado em 3 casas),
+      mapping_strategy="name_heuristic", required_human_review,
+      llm_model=None, human_confirmed=False.
+   f) Persiste todos os registros de uma vez (session.add_all +
+      session.commit()).
+   g) Retorna um dicionário com o resultado consolidado por campo:
+
+      {
+          "sku": {
+              "source_column": "Cód. Produto",
+              "confidence_score": 0.91,
+              "required_human_review": False,
+          },
+          ...
+      }
+
+      Esse retorno vai ser usado por T08 pra decidir se trava o processo
+      ou segue.
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/mapping_logger.py, com todos os
+imports necessários (uuid, polars as pl, sqlmodel.Session, e os módulos
+já existentes: column_mapper, sanitizer, models).
+
+Devolva o código completo, sem resumir em bullets.
+We need to generate ingestion/mapping_logger.py based on the specification. Let's recall the details:
+
+Context: there are existing modules: ingestion/column_mapper.py with map_columns, ingestion/sanitizer.py with check_column_type, models.py with ColumnMappingLog, database.py with get_session.
+
+TIPO_ESPERADO dict mapping target field to expected type for check_column_type.
+
+Function consolidate_and_log_mappings(analysis_run_id: uuid.UUID, df: pl.DataFrame, session: Session) -> dict[str, dict]:
+a) Call map_columns(df.columns) to get mapping by name.
+b) For each field in mapping, get series df[source_column] and call check_column_type(series, TIPO_ESPERADO[field]).
+c) Calculate final confidence score = 0.7 * name_score + 0.3 * type_score.
+d) required_human_review = True if 0.5 <= final_score < 0.85, else False.
+e) Create ColumnMappingLog entries: analysis_run_id, source_column, target_field=field, confidence_score (rounded 3 decimals), mapping_strategy="name_heuristic", required_human_review, llm_model=None, human_confirmed=False.
+f) Persist via session.add_all + commit.
+g) Return dict with consolidated info per field.
+
+Edge cases: map_columns already filters confidence >= 0.5? The T05 spec says: "cada campo-alvo ... aparece no máximo uma vez ... Se nenhuma coluna ... bater com confiança mínima razoável (ex: acima de 0.5) para um campo, esse campo não aparece no dicionário de retorno". So map_columns returns fields with name confidence score >= 0.5 (THRESHOLD_CONFIANCA = 0.5). So the name_score is already >= 0.5. However, the weighted score might drop below 0.5 if type_score is very low? The spec says: "Abaixo de 0.5 não deveria nem estar no dicionário (T05 já filtra isso, mas trate defensivamente)." So if final score < 0.5, we could either skip creating a log entry? The spec says "Defina required_human_review = True se o confidence_score final estiver entre 0.5 (inclusive) e 0.85 (exclusive). Abaixo de 0.5 não deveria nem estar no dicionário (T05 já filtra isso, mas trate defensivamente)." So we still have the field from map_columns, but if the final score is below 0.5, perhaps we should not include it in the output and not log? But the spec doesn't explicitly say to filter out fields with final score < 0.5. It says "Abaixo de 0.5 não deveria nem estar no dicionário (T05 já filtra isso, mas trate defensivamente)". That might mean if by some chance map_columns returns something with confidence_score >= 0.5 (name score) but after averaging with type score it goes below 0.5, we should treat defensively: probably remove it? But the spec later says for each field mapeado, create a log entry. It doesn't mention filtering. However, the final confidence score might be below 0.5. It might be better to just log it, and required_human_review should be True for <0.85? If it's below 0.5, it's still between 0.5 and 0.85? No, below 0.5 is < 0.5, so not in the range. So the rule for required_human_review is: True if 0.5 <= final < 0.85. So if final < 0.5, then required_human_review is False? That doesn't seem right. The spec states: "Defina required_human_review = True se o confidence_score final estiver entre 0.5 (inclusive) e 0.85 (exclusive). Abaixo de 0.5 não deveria nem estar no dicionário ... mas trate defensivamente." This indicates that if final < 0.5, we should not include the field at all. So I'll add defensive handling: if final_score < 0.5, skip this field (don't create log entry and don't include in return dict). For fields with final >= 0.85, required_human_review = False. For 0.5 <= final < 0.85, required_human_review = True.
+
+Implementation steps:
+
+Imports: uuid, polars as pl, sqlmodel.Session, from ingestion.column_mapper import map_columns, from ingestion.sanitizer import check_column_type, from models import ColumnMappingLog, etc.
+
+Define TIPO_ESPERADO dict.
+
+define function consolidate_and_log_mappings.
+
+Call map_columns.
+
+Iterate over its items.
+
+For each field, info = ..., source_column = info['source_column'].
+
+Get series = df[source_column] (raise error if not found? but should be there).
+
+Call check_column_type(series, TIPO_ESPERADO[field]).
+
+name_score = info['confidence_score']
+
+final_score = 0.7 * name_score + 0.3 * type_score
+
+round to 3 decimals? The spec says "arredondado em 3 casas" for the confidence_score in the log entry, and also presumably in the return dict? Yes, final confidence score.
+
+if final_score < 0.5: continue (skip).
+
+required_human_review = True if final_score < 0.85 else False? The condition: True if 0.5 <= final_score < 0.85. So if final_score >= 0.85, False.
+
+Create ColumnMappingLog: analysis_run_id=analysis_run_id, source_column=source_column, target_field=field, confidence_score=round(final_score, 3), mapping_strategy="name_heuristic", required_human_review=required_human_review, llm_model=None, human_confirmed=False.
+
+Collect them in a list, then session.add_all(), session.commit().
+
+Build return dict: {field: {"source_column": source_column, "confidence_score": round(final_score, 3), "required_human_review": required_human_review}}.
+
+Return dict.
+
+Also ensure no side effects: only commit once.
+
+We'll produce the final file content.
+
+ingestion/mapping_logger.py
+
+python
+import uuid
+
+import polars as pl
+from sqlmodel import Session
+
+from ingestion.column_mapper import map_columns
+from ingestion.sanitizer import check_column_type
+from models import ColumnMappingLog
+
+TIPO_ESPERADO = {
+    "sku": "text",
+    "quantidade": "numeric",
+    "custo_unitario": "currency",
+    "ultima_movimentacao": "date",
+    "historico_vendas": "numeric",
+    "categoria": "text",
+    "nome_produto": "text",
+}
+
+
+def consolidate_and_log_mappings(
+    analysis_run_id: uuid.UUID,
+    df: pl.DataFrame,
+    session: Session,
+) -> dict[str, dict]:
+    """
+    Combina o mapeamento de colunas por nome com a verificação de tipo,
+    calcula score final, grava os registros em column_mapping_log e
+    retorna o resumo consolidado.
+
+    Args:
+        analysis_run_id: UUID da execução.
+        df: DataFrame bruto (já lido).
+        session: sessão do banco.
+
+    Returns:
+        Dicionário com os campos mapeados e scores finais.
+        Apenas campos com confidence_score final >= 0.5 são retornados.
+    """
+    # 1. Mapeamento por nome (RapidFuzz)
+    name_mapping = map_columns(df.columns)  # cada valor já tem confidence_score
+
+    # 2. Consolidação e verificação de tipo
+    log_entries = []
+    consolidated = {}
+
+    for target_field, mapping_info in name_mapping.items():
+        source_col = mapping_info["source_column"]
+        name_score = mapping_info["confidence_score"]  # 0..1
+
+        # Obtém a série do DataFrame
+        series = df[source_col]
+
+        # Score de tipo (0..1)
+        expected_type = TIPO_ESPERADO.get(target_field, "text")
+        type_score = check_column_type(series, expected_type)
+
+        # Score final ponderado (70% nome, 30% tipo)
+        final_score = 0.7 * name_score + 0.3 * type_score
+
+        # Defensivo: se o score final caiu abaixo de 0.5, descarta o campo
+        if final_score < 0.5:
+            continue
+
+        # Requer revisão humana se 0.5 ≤ score < 0.85
+        required_human_review = 0.5 <= final_score < 0.85
+
+        # Arredondamento para 3 casas decimais
+        final_score = round(final_score, 3)
+
+        # Registro para o banco
+        log_entry = ColumnMappingLog(
+            analysis_run_id=analysis_run_id,
+            source_column=source_col,
+            target_field=target_field,
+            confidence_score=final_score,
+            mapping_strategy="name_heuristic",
+            required_human_review=required_human_review,
+            llm_model=None,
+            human_confirmed=False,
+        )
+        log_entries.append(log_entry)
+
+        # Dicionário de retorno
+        consolidated[target_field] = {
+            "source_column": source_col,
+            "confidence_score": final_score,
+            "required_human_review": required_human_review,
+        }
+
+    # Persistência em lote
+    if log_entries:
+        session.add_all(log_entries)
+        session.commit()
+
+    return consolidated
+Você vai gerar código Python que decide, com base no resultado
+consolidado de T07 (mapeamento de coluna), se o processamento pode
+seguir ou precisa travar pedindo mapeamento manual. Siga exatamente o
+que está especificado — esta é uma trava de segurança crítica do
+projeto, não deixe nenhum caminho passar por suposição silenciosa.
+
+CONTEXTO:
+Já existe ingestion/mapping_logger.py com
+consolidate_and_log_mappings(analysis_run_id, df, session) -> dict,
+que retorna algo como:
+
+    {
+        "sku": {"source_column": "Cód. Produto", "confidence_score": 0.91,
+                 "required_human_review": False},
+        "quantidade": {...},
+        ...
+    }
+
+Só aparecem no dicionário os campos que tiveram confidence_score >= 0.5.
+Campos com score abaixo de 0.5, ou que não bateram com nenhuma coluna,
+simplesmente não aparecem nesse dicionário.
+
+Campos obrigatórios do domínio Estoque (V1):
+  sku, quantidade, custo_unitario, ultima_movimentacao, historico_vendas
+
+Campos opcionais:
+  categoria, nome_produto
+
+Também existe models.py com a classe AnalysisRun, que tem o campo
+`status` (valores possíveis: 'processing', 'completed', 'failed',
+'pending_manual_mapping').
+
+TAREFA:
+Criar um arquivo ingestion/mapping_gate.py com:
+
+1. Uma função:
+
+    def evaluate_mapping_gate(
+        consolidated_mapping: dict,
+        analysis_run_id: uuid.UUID,
+        session: Session,
+    ) -> dict:
+
+   Que:
+   a) Para cada campo OBRIGATÓRIO (sku, quantidade, custo_unitario,
+      ultima_movimentacao, historico_vendas):
+      - Se o campo NÃO estiver em consolidated_mapping (não mapeado
+        de forma alguma), ou estiver com required_human_review=True,
+        marca esse campo como "pendente".
+      - Só é considerado "resolvido" se estiver presente E
+        required_human_review=False (ou seja, confidence_score >= 0.85).
+
+   b) Se existir pelo menos um campo obrigatório "pendente":
+      - Atualiza o AnalysisRun correspondente (busca por
+        analysis_run_id via session) definindo status =
+        'pending_manual_mapping'.
+      - Faz commit dessa mudança.
+      - Retorna:
+          {
+              "gate_status": "blocked",
+              "pending_required_fields": [lista dos campos obrigatórios
+                  pendentes],
+              "resolved_fields": consolidated_mapping,  # o que já foi
+                  mapeado com sucesso, útil pra pré-popular a tela de
+                  mapeamento manual (T22)
+          }
+
+   c) Se TODOS os campos obrigatórios estiverem resolvidos:
+      - Para campos OPCIONAIS (categoria, nome_produto) que não
+        apareceram ou estão com required_human_review=True: não
+        bloqueia, apenas registra um aviso (não precisa persistir nada
+        extra pra isso agora, só incluir na resposta).
+      - Retorna:
+          {
+              "gate_status": "passed",
+              "resolved_fields": consolidated_mapping,
+              "optional_fields_missing": [lista de campos opcionais
+                  que não foram mapeados com confiança suficiente],
+          }
+
+   IMPORTANTE: esta função NUNCA deve deixar o processo seguir com um
+   campo obrigatório em dúvida. Não existe caminho de "segue mesmo
+   assim" para campo obrigatório sem confiança suficiente — isso é uma
+   regra de segurança inegociável do projeto.
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/mapping_gate.py, com todos os
+imports necessários (uuid, sqlmodel.Session, sqlmodel.select ou
+equivalente pra buscar o AnalysisRun, e models.AnalysisRun).
+
+Inclua no final, dentro de `if __name__ == "__main__":`, um teste
+manual simples que simula dois cenários (sem precisar de banco real,
+pode usar um mock/fake simples de Session ou só testar a lógica de
+decisão isolada da parte de persistência): um dicionário consolidated_mapping
+completo com todos os campos obrigatórios resolvidos (deve dar
+"passed"), e outro com "custo_unitario" faltando (deve dar "blocked"
+com "custo_unitario" na lista de pending_required_fields).
+
+Devolva o código completo, sem resumir em bullets.
+We need to produce the file ingestion/mapping_gate.py with the required function and a main test block. The task description is clear: evaluate the consolidated mapping, determine if mandatory fields are present and with required_human_review=False, update AnalysisRun status accordingly, and return a dict with gate_status and details.
+
+We also need to mock/fake the session for the test block, but the instructions say: "pode usar um mock/fake simples de Session ou só testar a lógica de decisão isolada da parte de persistência". I think it's easier to test the logic isolated, i.e., only the decision part, without actually needing a real Session. However, the function needs session and analysis_run_id to update the DB. For testing, we can't easily call the function with a fake session that works with SQLModel? Could use a mock object. But the instruction says "sem precisar de banco real, pode usar um mock/fake simples de Session ou só testar a lógica de decisão isolada da parte de persistência". So we could split the function into a pure logic part and the DB update part, but that would be overcomplicating. Simpler: in the main block, we can create a mock session that records calls and does nothing. Then we test with two scenarios, calling evaluate_mapping_gate and checking the return value. That's acceptable. We'll do that.
+
+We need to import: uuid, from sqlmodel import Session, select, and models.AnalysisRun. Also from typing import List, Dict.
+
+The function must update AnalysisRun status to 'pending_manual_mapping' if blocked. Need to fetch analysis run: analysis_run = session.exec(select(AnalysisRun).where(AnalysisRun.id == analysis_run_id)).one() or first. Then set status, commit.
+
+Return dict as described.
+
+We'll make sure to import necessary modules: typing for List, Dict; uuid; sqlmodel Session, select; models.AnalysisRun.
+
+Now produce the final answer with the file content.
+
+ingestion/mapping_gate.py
+
+python
+import uuid
+from typing import Dict, List
+
+from sqlmodel import Session, select
+
+from models import AnalysisRun
+
+CAMPOS_OBRIGATORIOS = [
+    "sku",
+    "quantidade",
+    "custo_unitario",
+    "ultima_movimentacao",
+    "historico_vendas",
+]
+
+CAMPOS_OPCIONAIS = [
+    "categoria",
+    "nome_produto",
+]
+
+
+def evaluate_mapping_gate(
+    consolidated_mapping: Dict[str, Dict],
+    analysis_run_id: uuid.UUID,
+    session: Session,
+) -> Dict:
+    """
+    Avalia se o mapeamento de colunas atende aos requisitos mínimos
+    para prosseguir com o processamento automático.
+
+    Regras:
+    - Campos obrigatórios: precisam estar presentes em consolidated_mapping
+      com required_human_review=False (confiança >= 0.85).
+    - Se houver qualquer campo obrigatório pendente (ausente ou com
+      required_human_review=True), o processo é bloqueado e o
+      AnalysisRun é atualizado para 'pending_manual_mapping'.
+    - Campos opcionais ausentes ou com required_human_review=True
+      geram apenas um aviso na resposta, não bloqueiam o fluxo.
+
+    Args:
+        consolidated_mapping: dicionário retornado por
+            consolidate_and_log_mappings.
+        analysis_run_id: UUID da execução atual.
+        session: sessão SQLModel.
+
+    Returns:
+        Dicionário com gate_status, campos pendentes/resolvidos.
+    """
+    # Identifica campos obrigatórios pendentes
+    pending_required = []
+    resolved_fields = consolidated_mapping
+
+    for campo in CAMPOS_OBRIGATORIOS:
+        if campo not in consolidated_mapping:
+            pending_required.append(campo)
+        elif consolidated_mapping[campo].get("required_human_review", True):
+            pending_required.append(campo)
+
+    if pending_required:
+        # Bloqueia o processamento
+        analysis_run = session.exec(
+            select(AnalysisRun).where(AnalysisRun.id == analysis_run_id)
+        ).one()
+        analysis_run.status = "pending_manual_mapping"
+        session.add(analysis_run)
+        session.commit()
+
+        return {
+            "gate_status": "blocked",
+            "pending_required_fields": pending_required,
+            "resolved_fields": resolved_fields,
+        }
+
+    # Todos os campos obrigatórios estão resolvidos
+    optional_missing = []
+    for campo in CAMPOS_OPCIONAIS:
+        if campo not in consolidated_mapping:
+            optional_missing.append(campo)
+        elif consolidated_mapping[campo].get("required_human_review", True):
+            optional_missing.append(campo)
+
+    return {
+        "gate_status": "passed",
+        "resolved_fields": resolved_fields,
+        "optional_fields_missing": optional_missing,
+    }
+
+
+if __name__ == "__main__":
+    # Testes sem banco real usando mock da sessão
+
+    from unittest.mock import MagicMock
+
+    def create_mock_session():
+        """Simula uma sessão que não faz nada no banco."""
+        session = MagicMock(spec=Session)
+        # Para evitar erros ao chamar session.exec(...).one()
+        # A função evaluate_mapping_gate busca AnalysisRun apenas se blocked
+        # Vamos simular o retorno de .exec().one() retornando um mock AnalysisRun
+        analysis_run_mock = MagicMock(spec=AnalysisRun)
+        session.exec.return_value.one.return_value = analysis_run_mock
+        return session
+
+    test_id = uuid.uuid4()
+
+    # Cenário 1: Todos os campos obrigatórios resolvidos (passed)
+    print("=== Teste 1: mapeamento completo (passed) ===")
+    mapping_completo = {
+        "sku": {"source_column": "cod", "confidence_score": 0.95, "required_human_review": False},
+        "quantidade": {"source_column": "qtd", "confidence_score": 0.90, "required_human_review": False},
+        "custo_unitario": {"source_column": "custo", "confidence_score": 0.88, "required_human_review": False},
+        "ultima_movimentacao": {"source_column": "dt_ult", "confidence_score": 0.87, "required_human_review": False},
+        "historico_vendas": {"source_column": "vendas", "confidence_score": 0.85, "required_human_review": False},
+        "categoria": {"source_column": "grupo", "confidence_score": 0.92, "required_human_review": False},
+    }
+    result = evaluate_mapping_gate(mapping_completo, test_id, create_mock_session())
+    print(result)
+
+    # Cenário 2: Campo obrigatório faltando (blocked)
+    print("\n=== Teste 2: custo_unitario não mapeado (blocked) ===")
+    mapping_faltando = {
+        "sku": {"source_column": "cod", "confidence_score": 0.95, "required_human_review": False},
+        "quantidade": {"source_column": "qtd", "confidence_score": 0.90, "required_human_review": False},
+        # custo_unitario ausente
+        "ultima_movimentacao": {"source_column": "dt_ult", "confidence_score": 0.87, "required_human_review": False},
+        "historico_vendas": {"source_column": "vendas", "confidence_score": 0.85, "required_human_review": False},
+    }
+    result = evaluate_mapping_gate(mapping_faltando, test_id, create_mock_session())
+    print(result)
+Você vai gerar código Python para um fallback de mapeamento de coluna
+assistido por LLM. Esse fallback só é acionado quando a heurística
+(T05/T06/T07) não conseguiu mapear um campo obrigatório com confiança
+suficiente (foi para pending_required_fields em T08). O LLM aqui
+NUNCA decide sozinho — ele só sugere, e a sugestão fica pendente até
+confirmação humana explícita. Siga exatamente o que está especificado.
+
+CONTEXTO:
+Já existem:
+- ingestion/mapping_gate.py: evaluate_mapping_gate(...) retorna, quando
+  bloqueado, {"gate_status": "blocked", "pending_required_fields": [...],
+  "resolved_fields": {...}}.
+- models.py: ColumnMappingLog, com campos source_column, target_field,
+  confidence_score, mapping_strategy (valores possíveis:
+  'name_heuristic', 'type_heuristic', 'llm_assisted'), required_human_review,
+  llm_model (opcional), human_confirmed (default False). E AnalysisRun,
+  com campo status.
+- database.py: get_session().
+
+TAREFA:
+Criar um arquivo ingestion/llm_mapping_fallback.py com:
+
+1. Uma função que chama um LLM (genérica, via requisição HTTP a uma API
+   compatível com o padrão OpenAI /chat/completions, usando variáveis
+   de ambiente LLM_API_KEY e LLM_MODEL_NAME — não hardcode nenhuma
+   chave nem nome de modelo fixo no código):
+
+    def _call_llm_for_column_suggestion(
+        pending_fields: list[str],
+        available_columns: list[str],
+        sample_rows: list[dict],
+    ) -> dict:
+
+   Monta um prompt pedindo ao LLM para sugerir, para cada campo em
+   pending_fields, qual coluna de available_columns melhor corresponde
+   (usando os nomes de coluna disponíveis e algumas linhas de exemplo
+   como contexto). Instrua explicitamente no prompt do sistema que o
+   LLM deve responder APENAS em JSON, no formato:
+
+     {"campo_alvo": "nome_da_coluna_sugerida", ...}
+
+   e que, se não houver nenhuma coluna razoável para um campo, deve
+   omitir esse campo do JSON (não inventar nome de coluna que não existe).
+
+   Faça parsing defensivo da resposta: se o LLM devolver algo que não é
+   JSON válido, ou sugerir uma coluna que não está em available_columns,
+   descarte essa sugestão específica (não trave o programa, não aceite
+   a sugestão inválida).
+
+2. Uma função principal:
+
+    def suggest_llm_mapping(
+        analysis_run_id: uuid.UUID,
+        pending_fields: list[str],
+        df: pl.DataFrame,
+        session: Session,
+    ) -> dict[str, dict]:
+
+   Que:
+   a) Pega até 5 linhas de amostra do df (df.head(5).to_dicts()) para
+      dar contexto ao LLM.
+   b) Chama _call_llm_for_column_suggestion.
+   c) Para cada sugestão válida retornada, cria um registro
+      ColumnMappingLog com: analysis_run_id, source_column (a coluna
+      sugerida), target_field, confidence_score=0.6 (valor fixo,
+      sugestão de LLM nunca é automaticamente de alta confiança),
+      mapping_strategy="llm_assisted", required_human_review=True
+      (SEMPRE True aqui — sugestão de LLM nunca pula confirmação
+      humana), llm_model=os.getenv("LLM_MODEL_NAME", "unknown"),
+      human_confirmed=False.
+   d) Persiste os registros (add_all + commit).
+   e) Retorna um dicionário {campo: {"suggested_column": ..., "llm_model": ...}}
+      SÓ com os campos que o LLM conseguiu sugerir — campos que
+      continuam sem sugestão nenhuma (nem heurística, nem LLM) devem
+      ficar de fora, para a tela de mapeamento manual (T22) pedir
+      seleção 100% manual desses.
+
+3. Uma função de confirmação, chamada quando o usuário confirma (ou
+   corrige) o mapeamento na tela manual (T22 — fora do escopo desta
+   tarefa, só a função de backend que ela vai chamar):
+
+    def confirm_manual_mapping(
+        analysis_run_id: uuid.UUID,
+        confirmed_mapping: dict[str, str],  # {campo: nome_da_coluna_final}
+        session: Session,
+    ) -> None:
+
+   Que:
+   a) Para cada campo em confirmed_mapping, busca o ColumnMappingLog
+      mais recente daquele analysis_run_id + target_field. Se existir
+      (era uma sugestão prévia, de heurística ou LLM), atualiza
+      source_column para o valor confirmado (usuário pode ter trocado
+      a sugestão) e marca human_confirmed=True, required_human_review=False.
+      Se não existir nenhum registro prévio (usuário mapeou um campo do
+      zero, sem nenhuma sugestão anterior), cria um novo registro com
+      mapping_strategy="llm_assisted" se havia sugestão de LLM
+      envolvida, ou você pode usar "type_heuristic" como padrão neutro
+      se for mapeamento manual puro sem sugestão prévia — escolha
+      "type_heuristic" nesse caso.
+   b) Depois de atualizar todos, verifica se AGORA todos os campos
+      obrigatórios (sku, quantidade, custo_unitario, ultima_movimentacao,
+      historico_vendas) estão confirmados. Se sim, atualiza o
+      AnalysisRun.status de volta para "processing". Se ainda faltar
+      algum, mantém status "pending_manual_mapping".
+   c) Faz commit de tudo.
+
+ENTREGÁVEL:
+Código completo do arquivo ingestion/llm_mapping_fallback.py, com todos
+os imports necessários (os, json, uuid, requests ou httpx, polars as pl,
+sqlmodel.Session/select, models). Use httpx se preferir, mas declare
+como dependência.
+
+Devolva o código completo, sem resumir em bullets.
+We need to generate the code for ingestion/llm_mapping_fallback.py. The request is detailed. I'll break it down:
+
+Function _call_llm_for_column_suggestion that sends a request to an OpenAI-compatible API. It constructs a prompt, gets JSON back. It parses defensively. It returns a dict mapping target_field -> suggested column. It uses env vars LLM_API_KEY and LLM_MODEL_NAME.
+
+Function suggest_llm_mapping that takes analysis_run_id, pending_fields, df, session. Gets up to 5 sample rows from df. Calls the LLM function. For each valid suggestion, creates a ColumnMappingLog with confidence_score=0.6, mapping_strategy="llm_assisted", required_human_review=True, llm_model from env, human_confirmed=False. Persists. Returns a dict with only fields that the LLM suggested.
+
+Function confirm_manual_mapping that receives analysis_run_id, confirmed_mapping (dict of target_field -> final column name), session. For each field, finds the most recent ColumnMappingLog for that analysis_run_id and target_field. If exists, update source_column, set human_confirmed=True, required_human_review=False. If not exists, create a new record with mapping_strategy="type_heuristic" (since manual pure) and also human_confirmed=True, required_human_review=False, confidence_score maybe something like 1.0? Not specified. I'll set confidence_score=1.0 and mapping_strategy="type_heuristic". Then after updating all, check if all mandatory fields are now confirmed. How to check? Look for all ColumnMappingLog entries for this analysis_run_id where target_field in mandatory list and human_confirmed=True. If all are confirmed, set AnalysisRun.status = "processing". Else, keep "pending_manual_mapping". Then commit.
+
+Important: The mandatory fields list: sku, quantidade, custo_unitario, ultima_movimentacao, historico_vendas. Use same as T08.
+
+Defensive parsing: The function will call the LLM and try to extract JSON from the response. I'll implement using requests or httpx. I'll choose httpx as it's async-capable but not needed, but can use requests. I'll use requests for simplicity, but the instructions mention "httpx if prefer", so I can use requests. The function doesn't need async. I'll use requests and handle errors.
+
+Prompt: I'll craft a system prompt that instructs the model to return only JSON, mapping each target field to a column from the available columns. Use sample rows as context. I'll format the prompt clearly.
+
+Edge cases: If LLM returns a column not in available_columns, skip that suggestion. If JSON parse fails, skip. Return empty dict if nothing valid.
+
+Logging: For suggest_llm_mapping, I'll iterate through the valid suggestions, create ColumnMappingLog entries and persist. Return dict like {field: {"suggested_column": col, "llm_model": model}}.
+
+Confirmation: When confirming, I'll query the latest log for each target_field. I'll use a subquery or ordering. Could do: session.exec(select(ColumnMappingLog).where(ColumnMappingLog.analysis_run_id == analysis_run_id, ColumnMappingLog.target_field == field).order_by(ColumnMappingLog.id.desc())).first() or just .order_by(ColumnMappingLog.id.desc()).first(). Actually, there could be multiple logs per field if multiple suggestions? Not specified. I'll just take the most recent one (by id). If none, create new. For new, confidence_score maybe 1.0? The spec says "create a new record with mapping_strategy='type_heuristic' if manual mapping pure without prior suggestion." So I'll set confidence_score=1.0, required_human_review=False, human_confirmed=True, mapping_strategy="type_heuristic".
+
+Then after all fields processed, check mandatory fields. To check if all mandatory fields are confirmed, query for distinct target_field where human_confirmed=True and analysis_run_id. If the set of confirmed fields covers all mandatory fields, then set status to "processing". Else keep as is. I'll then commit.
+
+Make sure to import models: AnalysisRun, ColumnMappingLog. Use UUID etc.
+
+I'll produce the full code. Also include imports: os, json, uuid, requests (or httpx). I'll use requests and note that it's a dependency. But I can use the standard library's urllib.request? Requests is not standard but commonly used. The user didn't specify. I'll use requests and add comment that it's required. The instruction says "use requests or httpx", I'll go with requests.
+
+Will add error handling for the API call: if the request fails or response status != 200, maybe log and return empty dict. I'll add a try-except.
+
+Now produce the final code.
+
+ingestion/llm_mapping_fallback.py
+
+python
+import json
+import os
+import uuid
+from typing import Dict, List, Optional
+
+import polars as pl
+import requests
+from sqlmodel import Session, select
+
+from models import AnalysisRun, ColumnMappingLog
+
+# ---------------------------------------------------------------------------
+# Constantes
+# ---------------------------------------------------------------------------
+MANDATORY_FIELDS = {
+    "sku",
+    "quantidade",
+    "custo_unitario",
+    "ultima_movimentacao",
+    "historico_vendas",
+}
+
+LLM_API_KEY = os.getenv("LLM_API_KEY")
+LLM_MODEL_NAME = os.getenv("LLM_MODEL_NAME", "gpt-3.5-turbo")
+LLM_API_URL = os.getenv("LLM_API_URL", "https://api.openai.com/v1/chat/completions")
+
+# ---------------------------------------------------------------------------
+# Função de chamada ao LLM
+# ---------------------------------------------------------------------------
+def _call_llm_for_column_suggestion(
+    pending_fields: List[str],
+    available_columns: List[str],
+    sample_rows: List[dict],
+) -> Dict[str, str]:
+    """
+    Chama a API do LLM para sugerir mapeamentos de colunas.
+
+    Retorna um dicionário com os campos que o LLM conseguiu sugerir,
+    mapeando campo_alvo -> nome_da_coluna_sugerida.
+    Se a resposta não puder ser interpretada ou a sugestão for inválida,
+    o campo correspondente não será incluído.
+    """
+    if not LLM_API_KEY:
+        print("LLM_API_KEY não definida – fallback LLM indisponível.")
+        return {}
+
+    # Monta o prompt
+    pending_list = ", ".join(pending_fields)
+    columns_list = ", ".join(available_columns)
+    sample_str = json.dumps(sample_rows, ensure_ascii=False, indent=2)
+
+    system_prompt = (
+        "Você é um assistente que ajuda a mapear colunas de planilhas para campos padronizados.\n"
+        "O usuário fornecerá:\n"
+        "  1. Campos obrigatórios não mapeados: [lista]\n"
+        "  2. Nomes das colunas disponíveis na planilha: [lista]\n"
+        "  3. Algumas linhas de exemplo da planilha.\n\n"
+        "Sua tarefa é sugerir, para cada campo obrigatório, qual coluna da planilha melhor corresponde.\n"
+        "Se um campo não tiver correspondência plausível, NÃO o inclua na resposta.\n"
+        "Responda APENAS com um objeto JSON no seguinte formato (sem texto adicional):\n"
+        '  {"campo_alvo": "nome_da_coluna_sugerida", ...}\n'
+        "Não invente nomes de colunas que não estejam na lista fornecida."
+    )
+
+    user_message = (
+        f"Campos pendentes: {pending_list}\n"
+        f"Colunas disponíveis: {columns_list}\n"
+        f"Linhas de exemplo:\n{sample_str}"
+    )
+
+    headers = {
+        "Authorization": f"Bearer {LLM_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": LLM_MODEL_NAME,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_message},
+        ],
+        "temperature": 0.1,
+        "max_tokens": 500,
+    }
+
+    try:
+        resp = requests.post(LLM_API_URL, headers=headers, json=payload, timeout=30)
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"].strip()
+    except Exception as exc:
+        print(f"Erro ao consultar LLM: {exc}")
+        return {}
+
+    # Tenta extrair JSON da resposta (pode vir envolto em markdown)
+    # Remove possíveis blocos de código
+    if content.startswith("```"):
+        lines = content.split("\n")
+        # Remove primeira linha com ```json
+        if lines[0].startswith("```"):
+            lines = lines[1:]
+        # Remove última linha se for ```
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        content = "\n".join(lines).strip()
+
+    try:
+        suggestions = json.loads(content)
+    except json.JSONDecodeError:
+        print("Resposta do LLM não é JSON válido.")
+        return {}
+
+    if not isinstance(suggestions, dict):
+        return {}
+
+    # Valida cada sugestão: só aceita campos que são do pending_fields e
+    # cuja coluna sugerida existe em available_columns
+    valid = {}
+    for field, suggested_col in suggestions.items():
+        if field not in pending_fields:
+            continue
+        if suggested_col in available_columns:
+            valid[field] = suggested_col
+        else:
+            print(f"LLM sugeriu coluna '{suggested_col}' inexistente para campo '{field}' – ignorada.")
+    return valid
+
+# ---------------------------------------------------------------------------
+# Função principal de sugestão via LLM
+# ---------------------------------------------------------------------------
+def suggest_llm_mapping(
+    analysis_run_id: uuid.UUID,
+    pending_fields: List[str],
+    df: pl.DataFrame,
+    session: Session,
+) -> Dict[str, Dict[str, str]]:
+    """
+    Chama o LLM para sugerir mapeamento das colunas pendentes e persiste
+    registros na tabela column_mapping_log.
+
+    Retorna um dicionário com as sugestões que o LLM conseguiu fornecer:
+        {campo: {"suggested_column": ..., "llm_model": ...}}
+
+    Apenas sugestões válidas (coluna existe na planilha) são aceitas.
+    """
+    # Amostra de até 5 linhas
+    sample_rows = df.head(5).to_dicts()
+    available_columns = df.columns
+
+    suggestions = _call_llm_for_column_suggestion(
+        pending_fields, available_columns, sample_rows
+    )
+
+    log_entries = []
+    result = {}
+
+    for field, column_name in suggestions.items():
+        entry = ColumnMappingLog(
+            analysis_run_id=analysis_run_id,
+            source_column=column_name,
+            target_field=field,
+            confidence_score=0.6,
+            mapping_strategy="llm_assisted",
+            required_human_review=True,
+            llm_model=LLM_MODEL_NAME,
+            human_confirmed=False,
+        )
+        log_entries.append(entry)
+        result[field] = {
+            "suggested_column": column_name,
+            "llm_model": LLM_MODEL_NAME,
+        }
+
+    if log_entries:
+        session.add_all(log_entries)
+        session.commit()
+
+    return result
+
+# ---------------------------------------------------------------------------
+# Confirmação manual dos mapeamentos
+# ---------------------------------------------------------------------------
+def confirm_manual_mapping(
+    analysis_run_id: uuid.UUID,
+    confirmed_mapping: Dict[str, str],  # campo -> nome_da_coluna_final
+    session: Session,
+) -> None:
+    """
+    Registra a confirmação (ou correção) manual dos mapeamentos de coluna.
+
+    Atualiza registros existentes ou cria novos, e altera o status do
+    AnalysisRun para 'processing' se todos os campos obrigatórios
+    estiverem confirmados.
+    """
+    for target_field, final_column in confirmed_mapping.items():
+        # Busca o registro mais recente para este analysis_run e campo
+        existing = session.exec(
+            select(ColumnMappingLog)
+            .where(
+                ColumnMappingLog.analysis_run_id == analysis_run_id,
+                ColumnMappingLog.target_field == target_field,
+            )
+            .order_by(ColumnMappingLog.id.desc())
+        ).first()
+
+        if existing:
+            existing.source_column = final_column
+            existing.human_confirmed = True
+            existing.required_human_review = False
+            session.add(existing)
+        else:
+            # Mapeamento 100% manual, sem sugestão prévia
+            new_entry = ColumnMappingLog(
+                analysis_run_id=analysis_run_id,
+                source_column=final_column,
+                target_field=target_field,
+                confidence_score=1.0,               # mapeamento manual confirmado
+                mapping_strategy="type_heuristic",  # estratégia neutra
+                required_human_review=False,
+                llm_model=None,
+                human_confirmed=True,
+            )
+            session.add(new_entry)
+
+    session.commit()
+
+    # Verifica se todos os campos obrigatórios estão confirmados
+    confirmed_fields = session.exec(
+        select(ColumnMappingLog.target_field)
+        .where(
+            ColumnMappingLog.analysis_run_id == analysis_run_id,
+            ColumnMappingLog.human_confirmed == True,
+        )
+    ).all()
+
+    if MANDATORY_FIELDS.issubset(set(confirmed_fields)):
+        analysis_run = session.exec(
+            select(AnalysisRun).where(AnalysisRun.id == analysis_run_id)
+        ).one()
+        analysis_run.status = "processing"
+        session.add(analysis_run)
+        session.commit()
+    else:
+        # Mantém pending_manual_mapping
+        pass

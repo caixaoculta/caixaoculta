@@ -1,0 +1,654 @@
+# AI Discovery Lab
+# Rodada 2 — Ideação de Produto Nicho para Prova de Conceito (PoC)
+
+## Contexto
+
+Após as rodadas anteriores, chegamos a uma hipótese:
+
+Empresas médias possuem dados, sistemas e indicadores, mas têm dificuldade em transformar essas informações em decisões prioritárias.
+
+O problema não é:
+
+"Falta de dados."
+
+O problema é:
+
+"Existe uma distância entre perceber que algo está errado e saber qual ação deve ser tomada primeiro, com justificativa financeira."
+
+A oportunidade identificada:
+
+Criar uma solução que descubra oportunidades escondidas dentro da operação da empresa e transforme essas descobertas em ações priorizadas.
+
+Porém, existe uma restrição fundamental:
+
+NÃO queremos criar uma plataforma completa agora.
+
+NÃO queremos criar uma "IA que analisa empresas".
+
+O objetivo desta rodada é encontrar:
+
+"A menor solução de produto capaz de provar uma grande visão futura."
+
+---
+
+# Missão da Rodada 2
+
+Criar um produto nichado que:
+
+- resolva um problema específico;
+- tenha um usuário claro;
+- possa ser demonstrado em poucas semanas;
+- gere uma descoberta de valor;
+- tenha potencial de virar uma plataforma maior no futuro.
+
+Pense como um fundador criando uma primeira versão para convencer um executivo/investidor.
+
+---
+
+# Pergunta principal
+
+## Qual produto nicho devemos construir primeiro para provar o conceito?
+
+Não responda:
+
+"Uma IA empresarial."
+
+Isso é genérico.
+
+Responda:
+
+"Uma solução que resolve X problema para Y pessoa dentro de Z tipo de empresa."
+
+Exemplo:
+
+"Uma IA que analisa contratos de empresas médias e identifica perdas financeiras por reajustes não aplicados."
+
+ou:
+
+"Uma IA que cruza estoque e vendas para identificar capital parado e oportunidades de liberação de caixa."
+
+---
+
+# Responda:
+
+## 1. Defina o produto
+
+Nome provisório:
+
+Descrição em uma frase:
+
+Quem usa:
+
+Quem paga:
+
+Qual problema resolve:
+
+---
+
+## 2. Por que esse nicho é uma boa porta de entrada?
+
+Explique:
+
+- por que a dor é forte;
+- por que existe dinheiro envolvido;
+- por que esse problema ainda não está resolvido;
+- por que uma empresa compraria isso.
+
+---
+
+## 3. Qual é a menor demonstração possível?
+
+Imagine que temos 30 dias para criar uma prova.
+
+Defina:
+
+### Entrada:
+
+Quais dados o usuário fornece?
+
+Exemplo:
+
+- uma planilha;
+- um relatório exportado;
+- um PDF;
+- um cadastro simples.
+
+### Processamento:
+
+O que a solução analisa?
+
+### Saída:
+
+Qual é o resultado entregue?
+
+Lembre:
+
+Não queremos dashboard.
+
+Queremos uma resposta acionável.
+
+---
+
+## 4. Qual seria o "momento uau"?
+
+Complete:
+
+"Quando o executivo viu o resultado, percebeu que..."
+
+A descoberta precisa ser:
+
+- inesperada;
+- mensurável;
+- ligada a dinheiro, tempo, risco ou produtividade.
+
+---
+
+## 5. Como seria a apresentação para um executivo?
+
+Crie uma demonstração de 5 minutos.
+
+Inclua:
+
+1. problema;
+
+2. entrada dos dados;
+
+3. descoberta encontrada;
+
+4. impacto estimado;
+
+5. próximo passo recomendado.
+
+---
+
+## 6. Como esse produto escala?
+
+Descreva:
+
+### Versão 1:
+Primeiro produto nicho.
+
+### Versão 2:
+Expansão natural.
+
+### Versão 3:
+Visão de plataforma.
+
+Não descreva tecnologia.
+
+Descreva evolução de valor.
+
+---
+
+## 7. Quais hipóteses precisam ser validadas?
+
+Liste:
+
+### Mercado:
+Existe comprador?
+
+### Usuário:
+A pessoa realmente sente essa dor?
+
+### Valor:
+A descoberta gera ação?
+
+### Produto:
+A solução consegue entregar valor com poucos dados?
+
+---
+
+## 8. O que pode matar essa ideia?
+
+Seja crítico.
+
+Analise:
+
+- concorrência;
+- falta de confiança;
+- dificuldade de obter dados;
+- baixa urgência;
+- resultado pouco mensurável;
+- produto genérico demais.
+
+---
+
+# Critérios de avaliação
+
+Avalie cada ideia de 1 a 5:
+
+## Dor:
+O problema dói?
+
+## Valor:
+Existe dinheiro ou impacto mensurável?
+
+## Simplicidade:
+Dá para criar uma PoC rápida?
+
+## Demonstração:
+Um executivo entenderia em 5 minutos?
+
+## Escalabilidade:
+Existe caminho para virar algo maior?
+
+---
+
+# Instrução especial para Perplexity
+
+Sua função nesta rodada é validar mercado.
+
+Para cada produto sugerido:
+
+Pesquise:
+
+## 1. Existem empresas resolvendo esse problema?
+
+Procure:
+
+- startups;
+- softwares;
+- consultorias;
+- ferramentas de IA.
+
+Analise:
+
+- proposta;
+- preço quando disponível;
+- público;
+- limitações.
+
+---
+
+## 2. Existe uma lacuna?
+
+Responda:
+
+Se já existem soluções:
+
+- por que uma nova solução teria espaço?
+- o que elas não resolvem?
+- onde existe oportunidade?
+
+---
+
+## 3. Existem sinais de demanda?
+
+Procure:
+
+- reclamações de gestores;
+- tendências;
+- pesquisas;
+- discussões profissionais;
+- crescimento do mercado.
+
+---
+
+## 4. Qual nicho parece melhor para uma primeira PoC?
+
+Compare:
+
+- indústria;
+- varejo;
+- serviços;
+- logística;
+- saúde;
+- escritórios profissionais;
+- outros.
+
+Considere:
+
+- intensidade da dor;
+- facilidade de provar ROI;
+- facilidade de conseguir dados;
+- velocidade de decisão.
+
+---
+
+# Regra final
+
+Não crie uma solução gigante.
+
+Não tente resolver todos os problemas empresariais.
+
+Procure:
+
+"A menor ferramenta que prova que existe uma grande oportunidade."
+
+A resposta final deve permitir construir uma pequena demonstração real e apresentar para um executivo mostrando:
+
+Problema → Descoberta → Impacto → Evolução futura.
+
+Produto Nicho para PoC: StockWise
+1. Defina o produto
+Nome provisório: StockWise
+
+Descrição em uma frase: Uma ferramenta que cruza dados de estoque e vendas de uma média empresa para identificar, em menos de 2 horas, quais SKUs estão consumindo capital de giro sem retorno e quais produtos de alta margem estão em ruptura — entregando um relatório de priorização com impacto financeiro estimado.
+
+Quem usa: Controller Financeiro / Gerente de Suprimentos
+
+Quem paga: CFO ou Diretor Financeiro
+
+Qual problema resolve: Elimina a "distância entre percepção e decisão" — o Controller sabe que há problemas de estoque, mas não consegue provar matematicamente quais SKUs devem ser descontinuados e quais devem ser priorizados, porque seus dados financeiros e operacionais estão em sistemas separados.
+
+2. Por que esse nicho é uma boa porta de entrada?
+A dor é forte: Estoque mal gerido imobiliza capital, gera custos ocultos de armazenagem e obsolescência, e rupturas causam perda de receita. Para uma empresa de R$ 100M de faturamento, estoque representa 30–50% do ativo circulante — um "vazamento" silencioso de recursos.
+
+Existe dinheiro envolvido: Uma melhoria de 5% na eficiência do giro de estoque pode liberar R
+500
+m
+i
+l
+a
+R
+500milaR 5 milhões em caixa, sem necessidade de captação externa.
+
+O problema ainda não está resolvido: Ferramentas como Power BI, Tableau e ERPs mostram o que aconteceu, mas não dizem o que fazer. Startups como Aravita focam em previsão de demanda, não em priorização de descontinuação. A Jumpe atua como camada de apoio à decisão, mas é uma plataforma ampla, não um produto nichado e acessível. O espaço para um produto leve, focado e com ROI demonstrável está aberto.
+
+Uma empresa compraria isso porque: O CFO pode justificar o investimento de R$ 30–80 mil/ano com um ROI de 10x–40x no primeiro trimestre. O Controller ganha munição para negociar com Comercial e Suprimentos.
+
+3. Qual é a menor demonstração possível? (30 dias)
+Entrada:
+O usuário fornece 2 arquivos (exportados do ERP em menos de 15 minutos):
+
+Planilha de estoque (SKU, quantidade, valor unitário, data da última movimentação)
+
+Planilha de vendas (SKU, quantidade vendida, preço de venda, margem bruta, frequência de ruptura)
+
+Processamento:
+A solução correlaciona os arquivos e calcula, para cada SKU:
+
+Giro (vendas / estoque médio)
+
+Margem de contribuição total
+
+Capital imobilizado
+
+Ruptura (frequência com que faltou)
+
+Saída:
+Um relatório de 1 página com:
+
+Top 5 SKUs para descontinuar (alto capital imobilizado, baixa margem, baixo giro)
+
+Top 5 SKUs para recompor estoque (alta margem, alta ruptura, baixo capital)
+
+Impacto financeiro estimado (caixa liberado + receita recuperada)
+
+4. Qual seria o "momento uau"?
+"Quando o executivo viu o resultado, percebeu que 14% dos SKUs estavam consumindo 62% do capital de giro, mas representavam apenas 4% da margem — e que 6 SKUs de alto giro estavam em ruptura recorrente, perdendo R$ 1,8 milhão por ano."
+
+A descoberta é inesperada (ninguém no dia a dia percebe essa correlação), mensurável (em reais) e acionável (o CFO pode agir imediatamente).
+
+5. Como seria a apresentação para um executivo? (5 minutos)
+Problema (1 min): "O senhor sabe que seu estoque tem problemas, mas não consegue provar com números quais SKUs estão sugando caixa e quais estão perdendo venda. Seus dados financeiros e operacionais estão separados."
+
+Entrada (30s): "Pegue duas planilhas que já existem no seu ERP — estoque e vendas. Suba aqui. Levou 10 minutos."
+
+Descoberta (1,5 min): Mostrar o relatório: "Identificamos que 14% dos seus SKUs consomem 62% do capital de giro e geram só 4% da margem. Ao mesmo tempo, 6 SKUs de alta margem estão em ruptura."
+
+Impacto estimado (1 min): "Se descontinuar os 14% e recompor os 6 SKUs, o senhor libera R$ 2,1 milhões em caixa em 90 dias — sem aumentar vendas."
+
+Próximo passo (1 min): "Isso é uma prova de conceito com seus próprios dados. Em 30 dias, entregamos o relatório. Se validar, expandimos para compras, produção e outras áreas."
+
+6. Como esse produto escala?
+Versão 1 — MVP (estoque + vendas):
+Relatório de priorização de SKUs (descontinuar vs. recompor), com impacto em caixa livre.
+
+Versão 2 — Expansão horizontal:
+
+Dados de compras (prazos, fornecedores) + produção (custos, lead time) → recomendação de mix ótimo de compras (quando comprar, de quem, em que quantidade).
+
+Versão 3 — Visão de plataforma:
+
+DRE + Balanço + Fluxo de Caixa → simulador de cenários: "Se eu realocar R$ X do produto A para o B, qual o impacto no DRE, no balanço e no fluxo de caixa?" Expansão para outras áreas (RH, logística, marketing) com um motor de priorização multicritério.
+
+7. Quais hipóteses precisam ser validadas?
+Mercado:
+
+H1: O Controller consegue extrair os 2 arquivos em menos de 15 minutos.
+
+H2: Existe demanda por uma ferramenta de priorização, não apenas de visualização.
+
+Usuário:
+
+H3: O Controller confia em uma recomendação gerada por IA sem validação manual extensa.
+
+H4: O relatório de 1 página é suficiente para gerar ação (não precisa de dashboard).
+
+Valor:
+
+H5: A correlação estoque × vendas é suficiente para gerar recomendações de alto impacto.
+
+H6: O ROI estimado se confirma na prática em pelo menos 70% dos casos.
+
+Produto:
+
+H7: Dados de ERP de médias empresas são estruturados o suficiente para a análise.
+
+8. O que pode matar essa ideia?
+Risco	Probabilidade	Mitigação
+Falta de interesse	Média	Validar com 5 Controllers antes de codificar
+Dificuldade de adoção	Alta	MVP exige < 15 min de setup; nenhuma integração complexa
+Produto genérico demais	Média	Foco em estoque como primeiro caso — é específico, mensurável e de alto valor
+Falta de confiança	Alta	Incluir rastreabilidade: mostrar quais dados geraram cada recomendação
+Baixa percepção de valor	Média	A demonstração com ROI em reais é a defesa
+Concorrência	Baixa	Ferramentas de BI mostram dados, não dizem o que fazer
+Pesquisa de Mercado — Evidências Externas
+1. Soluções existentes e lacunas
+Solução	Foco	Lacuna
+Power BI / Tableau / Looker	Visualização de dados	Mostram o que aconteceu, não priorizam o que fazer
+Aravita	Previsão de demanda com IA	Foco em varejo e perecíveis, não em priorização de SKUs
+Jumpe	Camada de apoio à decisão	Plataforma ampla, não é um produto nichado e acessível
+Calix Inventory	Otimização de estoque com IA	Ferramenta para CFOs estratégicos, mas não foca em descontinuação vs. recomposição
+Systock	Consolidação de informações críticas	Dashboard, não motor de priorização
+Lacuna clara: Não existe um produto simples, leve e focado em priorização de descontinuação vs. recomposição de estoque para médias empresas brasileiras.
+
+2. Sinais de demanda
+75,86% das PMEs brasileiras já utilizam IA — o mercado está maduro para novas soluções.
+
+O mercado de BI no Brasil deve crescer a CAGR de 8,7% até 2031.
+
+O mercado global de augmented analytics foi avaliado em US
+15
+,
+26
+b
+i
+l
+h
+o
+~
+e
+s
+e
+m
+2025
+∗
+∗
+e
+d
+e
+v
+e
+c
+h
+e
+g
+a
+r
+a
+∗
+∗
+U
+S
+15,26bilh 
+o
+~
+ esem2025∗∗edevechegara∗∗US 87 bilhões até 2032.
+
+70% das plataformas de analytics modernas já incorporam augmented analytics.
+
+Estudo do Sebrae aponta que falta de controle de estoque e negligência do fluxo de caixa estão entre os principais desafios de gestão de PMEs.
+
+3. Nicho mais promissor para PoC
+Critério	Indústria	Varejo	Serviços
+Intensidade da dor	Alta (estoque = 30–50% do ativo)	Alta	Baixa
+Facilidade de provar ROI	Alta (caixa liberado)	Média	Baixa
+Facilidade de obter dados	Média (ERP já tem)	Alta	Baixa
+Velocidade de decisão	Média	Alta	Baixa
+Conclusão: Indústria de bens de consumo duráveis (alimentos, bebidas, materiais de construção, autopeças) é o nicho ideal para a PoC.
+
+Resposta Final: "Qual pequeno produto podemos construir agora que demonstra uma grande oportunidade futura?"
+StockWise — um gerador de laudo de priorização de estoque que, a partir de 2 arquivos (estoque e vendas), entrega em menos de 2 horas um relatório de 1 página com: 5 SKUs para descontinuar, 5 SKUs para recompor, e impacto financeiro estimado em caixa livre.
+
+Grande oportunidade futura: evoluir para um motor de priorização empresarial que, em vez de "o que aconteceu", responda "o que fazer agora para gerar mais caixa, margem ou produtividade" — aplicável a compras, produção, logística, RH e marketing.
+
+Por que esse MVP prova a visão:
+
+É pequeno (2 arquivos, 1 página)
+
+É rápido (horas, não meses)
+
+Gera valor mensurável (caixa liberado)
+
+Mostra o coração do produto futuro: priorização, não relatório
+
+É vendável para um CFO que precisa de resultados no próximo trimestre
+
+O mercado está maduro: 75%+ das PMEs já usam IA e o mercado de augmented analytics cresce a CAGR de 24,5%
+
+Nota: pulo a "Instrução especial para Perplexity" — vou responder o núcleo de produto (perguntas 1-8 + avaliação).
+Produto proposto
+"Uma IA que cruza estoque, compras e vendas de empresas médias de varejo/distribuição para identificar capital parado e oportunidades de liberação de caixa."
+Escolho esse em vez do exemplo de contratos porque estoque parado é uma dor mais universal, mais fácil de provar com dado simples, e o impacto em caixa é imediato e visceral para quem decide.
+1. Defina o produto
+
+Nome provisório: Caixa Oculto
+Descrição em uma frase: Uma ferramenta que analisa estoque e vendas e mostra exatamente onde há dinheiro parado que poderia virar caixa.
+Quem usa: dono ou gestor de operações/compras de uma empresa média de varejo ou distribuição.
+Quem paga: a mesma pessoa — dono ou diretor financeiro, porque o problema afeta caixa diretamente.
+Qual problema resolve: a empresa tem capital imobilizado em itens que giram pouco ou pararam de girar, mas ninguém olha o estoque por esse ângulo (giro x valor parado) com regularidade, porque isso exige cruzar dados de compra, venda e estoque que normalmente vivem em telas separadas do ERP.
+
+2. Por que esse nicho é boa porta de entrada
+
+Dor forte: capital parado é uma das dores mais sentidas e menos resolvidas em empresas médias — todo gestor de operação sabe "que tem um estoque encalhado em algum lugar", mas raramente sabe quanto isso vale em R$ hoje.
+Dinheiro envolvido: a resposta vem em reais, direto — "R$ X parados em produtos que não vendem há Y meses" é uma frase que qualquer executivo entende sem tradução.
+Por que ainda não está resolvido: ERPs mostram estoque e mostram vendas, mas raramente cruzam os dois de forma priorizada e acionável — geram relatório, não decisão. A análise hoje depende de alguém tirar tempo para cruzar manualmente, o que raramente acontece com a frequência necessária.
+Por que comprariam: o retorno é auto-evidente e rápido — não é uma promessa de eficiência futura, é "olha quanto dinheiro está parado agora".
+
+3. Menor demonstração possível (30 dias)
+Entrada: uma planilha de estoque atual (produto, quantidade, valor) + um relatório de vendas dos últimos 6-12 meses (produto, quantidade vendida por mês). Dois arquivos que qualquer ERP exporta.
+Processamento: calcular giro de cada item, cruzar com valor parado, identificar os itens com maior valor imobilizado e menor giro, e ordenar por impacto financeiro.
+Saída: uma página com "Estes são os 10 itens/categorias que mais imobilizam seu capital hoje, e juntos representam R$ X parados — isto equivale a Y% do seu caixa atual." Nada de dashboard explorável — uma resposta direta e ordenada por dinheiro.
+4. Momento "uau"
+"Quando o executivo viu o resultado, percebeu que uma linha de produtos que ele considerava 'estratégica' — mantida em estoque por precaução — na verdade representava a maior fatia de capital parado da empresa, sozinha valendo mais que o lucro líquido de um mês inteiro."
+O choque vem de contrariar uma crença interna ("isso é estratégico, não pode faltar") com um número que ninguém tinha calculado dessa forma antes.
+5. Apresentação de 5 minutos
+
+Problema: "Sua empresa tem capital parado em estoque, mas ninguém sabe exatamente onde nem quanto."
+Entrada dos dados: sobe planilha de estoque + relatório de vendas — leva 2 minutos.
+Descoberta: tela única mostra os itens/categorias com maior valor parado e menor giro.
+Impacto estimado: "Isso representa R$ X — equivalente a Y% do seu caixa livre atual."
+Próximo passo recomendado: "Comece liquidando ou renegociando esses 3 itens — isso libera R$ Z em até 60 dias."
+
+6. Escalabilidade
+Versão 1: análise pontual de estoque parado a partir de planilha exportada.
+Versão 2: conexão recorrente com o sistema de estoque/vendas, com alertas mensais de itens entrando em zona de risco de imobilização — de "diagnóstico" para "monitoramento".
+Versão 3: plataforma de priorização de decisões operacionais mais amplas (estoque, compras, fornecedores, precificação) — não só "onde está o dinheiro parado", mas "qual das várias decisões operacionais pendentes vale mais a pena tomar primeiro", virando a base da visão maior discutida nas rodadas anteriores.
+7. Hipóteses a validar
+
+Mercado: existe comprador dispostos a pagar por isso especificamente, ou é algo que empresas resolvem "internamente, mal, e aceitam"?
+Usuário: o gestor de operação/compras realmente sente essa dor com urgência, ou é uma dor crônica tolerada (baixa prioridade no dia a dia)?
+Valor: a descoberta realmente leva a uma ação (liquidar, renegociar, ajustar compra), ou vira "mais um relatório interessante" que ninguém executa?
+Produto: dá para gerar valor real só com estoque + vendas, sem precisar de dados de custo, fornecedor ou sazonalidade — ou o resultado fica raso demais sem essas camadas?
+
+8. O que pode matar essa ideia
+
+Concorrência: módulos de "curva ABC" e giro de estoque já existem dentro de ERPs — o risco é a solução parecer "isso meu sistema já faz", mesmo que na prática ninguém use esse módulo.
+Falta de confiança: recomendar liquidar estoque é uma decisão sensível (pode ser insumo crítico, pode ter motivo estratégico que o dado não captura) — se a IA erra o contexto, perde credibilidade rápido.
+Dificuldade de obter dados: se a exportação de estoque/vendas do ERP do cliente for complicada ou os dados vierem sujos, a barreira de entrada do PoC sobe demais.
+Baixa urgência: capital parado é dor real mas nem sempre é dor urgente — sem uma crise de caixa, pode ficar em "vou olhar depois".
+Resultado pouco mensurável: se a empresa não sabe seu caixa livre ou sua margem por categoria, o "equivalente a Y% do caixa" perde força argumentativa.
+Genérico demais: se a saída for só "esses itens têm baixo giro", sem cruzar com valor financeiro e sem comparação com o resto da operação, vira relatório raso que qualquer ERP já entrega.
+
+Avaliação (1-5)
+CritérioNotaJustificativaDor4Forte, mas nem sempre urgente sem crise de caixaValor5Impacto direto e imediato em R$Simplicidade5Dois arquivos simples, cálculo diretoDemonstração5Resultado em número único, fácil de entender em minutosEscalabilidade4Caminho claro até monitoramento contínuo, mas exige dado mais rico nas versões seguintes
+
+AI Discovery Lab — Rodada 2: IdeaçãoEsta análise foi desenhada sob a ótica de um fundador de produto focando em fricção zero, alto retorno financeiro (ROI) imediato e extrema facilidade de demonstração em 30 dias.Para responder à pergunta principal e escapar da armadilha da "IA genérica empresarial":Construiremos uma solução que resolve o problema do excesso de serviço não faturado (over-servicing) para Diretores de Operações (COO) dentro de agências, consultorias e empresas médias de software/serviços B2B.Abaixo está o detalhamento do produto nichado para a nossa PoC.1. Definição do ProdutoNome provisório: ScopeGuard AI (ou MarginGuard)Descrição em uma frase: Uma solução que cruza o faturamento de contratos recorrentes com o esforço real de entrega para identificar quais clientes estão destruindo a margem operacional da empresa.Quem usa: Diretor de Operações (COO) ou Gerente de Delivery.Quem paga: CFO ou Dono da Empresa (os guardiões do lucro).Qual problema resolve: O vazamento invisível de receita gerado por clientes que demandam mais horas da equipe, refações ou chamados de suporte do que o previsto no escopo contratado, sem que a empresa cobre por esse extra.2. Por que esse nicho é uma boa porta de entrada?A dor é crônica e emocional: Em empresas de serviços médios, os times estão sempre exaustos e sobrecarregados, mas o lucro final não cresce. Existe uma sensação constante de que a empresa trabalha muito e ganha pouco.Existe dinheiro claro na mesa: O principal custo de uma empresa de serviços é a folha de pagamento. Se um cliente paga R$ 10.000/mês mas consome o equivalente a R$ 15.000 em horas de engenheiros ou designers seniores, a empresa está pagando para trabalhar. Cortar ou reajustar esse cliente gera impacto imediato no caixa.O problema não está resolvido: Ferramentas de BI tradicionais mostram quanto o cliente paga, mas não cruzam isso de forma inteligente com o "custo do tempo" porque os dados operacionais (sistemas de tarefas) estão separados dos dados financeiros.Garante a compra: O comprador adquire a solução não por "inovação", mas por defesa de margem. Em cenários econômicos competitivos, proteger o lucro dos clientes atuais é mais barato do que vender para novos.3. Qual é a menor demonstração possível? (PoC de 30 dias)Para provar o conceito rapidamente, eliminamos qualquer necessidade de integração complexa ou configuração via API. O produto funcionará no modelo de diagnóstico sob demanda.EntradaO usuário fornece apenas dois arquivos CSV que ele já exporta em 2 minutos de seus sistemas atuais:CSV Financeiro: Lista de clientes e o valor do faturamento mensal (extraído do ERP ou CRM).CSV Operacional: Relatório de horas trabalhadas por cliente (extraído de ferramentas como Toggl, Harvest ou Jira) OU volumetria de chamados por cliente (extraído do Zendesk/Freshdesk).ProcessamentoA solução utiliza processamento de linguagem natural e análise de dados para:Normalizar os nomes dos clientes (ex: associar "Acme S.A." no financeiro com "Acme Corp" no sistema de tarefas).Calcular a Taxa Horária Real efetiva que cada cliente pagou ($Faturamento \div Horas$).Identificar desvios padrões e anomalias onde o esforço operacional descolou drasticamente da média histórica ou do valor do contrato.SaídaUm relatório em texto puro, direto ao ponto, exibindo apenas 3 Cartões de Ação Urgente:[ALERTA DE MARGEM] Cliente XPTO S.A.O que aconteceu: Consumiu 140 horas do time sênior este mês (um aumento de 65% versus o mês anterior), impulsionado por 12 solicitações de refação de escopo.Impacto: A taxa horária real dele caiu para R$ 45/hora (seu custo operacional mínimo é R$ 80/hora). Prejuízo estimado: R$ 6.300 neste mês.Ação Recomendada: Enviar notificação de estouro de escopo ou mover o atendimento para a equipe júnior. [Clique aqui para gerar o rascunho do e-mail com os dados comprovatórios].4. Qual seria o "momento uau"?"Quando o executivo subiu as duas planilhas na PoC, ele percebeu que o segundo maior cliente em faturamento da empresa era, na verdade, o maior responsável pelo prejuízo operacional daquele trimestre, pois consumia silenciosamente o triplo do tempo de suporte estimado, anulando o lucro de três clientes menores."5. Como seria a apresentação para um executivo? (Pitch de 5 minutos)O Problema (Minuto 1): "Sua equipe de serviços está sobrecarregada, sua margem líquida está caindo, mas você não sabe quais clientes específicos estão sugando seu lucro porque o financeiro não conversa com a operação."A Simplicidade (Minuto 2): "Não pedimos integração com seus sistemas. Apenas pegamos esses dois relatórios brutos em CSV de faturamento e horas que você já tem."A Descoberta (Minuto 3): Mostra a tela da PoC com o processamento instantâneo e o caso real do cliente deficitário oculto.O Impacto (Minuto 4): "Ao identificar esse vazamento, mostramos que você perdeu R$ 25.000 no mês passado que poderiam ter sido faturados como horas extras ou escopo adicional."O Próximo Passo (Minuto 5): "A IA já gerou o relatório técnico mastigado para o seu gerente de contas apresentar ao cliente e exigir o reajuste. Quer testar com os dados do mês passado?"6. Como esse produto escala? (Evolução de Valor)Versão 1 (PoC atual): Upload manual de planilhas $\rightarrow$ Diagnóstico reativo de vazamento de margem do mês anterior.Versão 2 (MVP): Integrações nativas click-and-connect (ex: Bling + Toggl ou Hubspot + Jira) $\rightarrow$ Alertas preditivos no Slack/E-mail enviados ao COO no meio do mês, avisando: "O cliente X vai estourar o escopo em 4 dias se o ritmo continuar".Versão 3 (Plataforma): Inteligência de Precificação Agêntica. O produto analisa o histórico de entrega para prever e sugerir o preço ideal de novas propostas comerciais ainda na fase de vendas, garantindo que a empresa nunca mais assine um contrato deficitário.7. Quais hipóteses precisam ser validadas?Mercado: Os diretores de operações têm autonomia e coragem para cobrar por escopo excedente ou renegociar contratos com base em dados?Usuário: O usuário consegue extrair os relatórios operacionais mínimos sem depender do time de TI?Valor: A discrepância de margem encontrada nos clientes é grande o suficiente para justificar o valor de uma assinatura de software?Produto: O algoritmo consegue mapear e cruzar os clientes corretamente mesmo se os nomes estiverem digitados de forma diferente nos dois sistemas?8. O que pode matar essa ideia?Dados Inexistentes (Cultura): Se a empresa média de serviços não tiver a cultura mínima de registrar horas (timesheet) ou abrir chamados por cliente, a solução não terá o que analisar.Medo Comercial: O departamento de vendas bloquear as ações recomendadas pelo COO sob o argumento de "não podemos desgastar o relacionamento com o cliente", transformando o insight em algo sem consequência prática.Falta de Urgência: Se o gestor encarar o relatório como apenas um "indicador legal de saber" e não como um plano de ação financeira urgente.Parte 2 — Validação de Mercado (Evidências e Lacunas)1. Existem empresas resolvendo esse problema?Sim, mas elas atacam o problema pela lógica errada (ferramental e não analítica):Ferramentas de PSA (Professional Services Automation): Softwares como Kantata (antiga Kimble), Scoro ou Runrun.it possuem módulos de lucratividade de projetos. Porém, eles exigem que a empresa migre toda a sua operação para dentro deles. São pesados, caros e levam meses para implementar.Plataformas de Mineração de Processos (Celonis/UiPath): Encontram ineficiências cruzando dados de sistemas, mas focam exclusivamente em grandes corporações com orçamentos milionários e sistemas complexos (SAP/Oracle).2. Existe uma lacuna?Absolutamente. Existe um abismo entre o "gerador de relatórios" (Toggl/Harvest) e a tomada de decisão estruturada. As ferramentas atuais dizem quantas horas foram gastas, mas não dizem o quanto de dinheiro foi perdido por causa daquela variação, nem dão a justificativa de negócio pronta para o gestor agir. A lacuna está em ser uma camada de inteligência agnóstica de fricção zero, que funciona em cima do ecossistema que o cliente já usa.3. Sinais de demandaDiscussões em comunidades de agências, empresas de tecnologia e consultorias (como redes profissionais e fóruns de gestão) apontam uma dor fortíssima pós-2024: o achatamento de margens devido à inflação de salários de seniores e a dificuldade de repassar custos para os clientes. A eficiência operacional virou a principal meta de sobrevivência desses negócios.4. Por que o nicho de Serviços B2B é o melhor para a PoC?Ao comparar com outros setores, o mercado de serviços de tecnologia/agências é o ideal para validar a nossa hipótese:Indústria/Logística: Cadeias de suprimentos complexas exigem dados físicos, IoT e integrações pesadas de ERP.Varejo: Margens são controladas por volume de vendas e giro de estoque, setores já muito atendidos por soluções de BI nativas.Serviços B2B: O estoque é o tempo das pessoas. O insumo é 100% digital e os dados de entregáveis já nascem estruturados em ferramentas de software. É o caminho mais rápido para provar ROI rápido com dados limpos.Matriz de Avaliação da IdeiaDor: 5/5 (Estouro de escopo e sobrecarga de equipe são reclamações diárias de qualquer COO).Valor: 5/5 (O retorno é medido diretamente em dinheiro recuperado ou contratos reajustados).Simplicidade: 4/5 (O desafio está na limpeza dos nomes dos clientes via IA, mas a lógica de cálculo é direta e baseada em uploads simples).Demonstração: 5/5 (Ver o nome do seu pior cliente associado a um valor de prejuízo em reais gera impacto visual e cognitivo imediato em qualquer executivo).Escalabilidade: 4/5 (Pode evoluir de uma ferramenta de auditoria para um motor preditivo de precificação para todo o mercado de serviços).
+
+A melhor PoC, com base em mercado e demonstrabilidade, parece ser identificar capital parado e desperdício de estoque em empresas médias de distribuição, varejo leve ou indústria leve. Esse nicho é forte porque já existe concorrência em inventory optimization, mas ainda há espaço para uma versão mais simples focada em descoberta de oportunidade financeira clara em vez de planejamento operacional completo.
+
+Produto
+Nome provisório: Capital Encaixado
+
+Descrição em uma frase: uma solução que analisa estoque e vendas para apontar excesso, obsolescência e oportunidades de liberar caixa.
+
+Quem usa: gestor de operações, supply chain, financeiro ou dono de empresa média.
+
+Quem paga: normalmente CFO, COO ou diretor geral, porque o benefício aparece em caixa, margem e giro de estoque.
+
+Problema que resolve: a empresa mantém produtos parados, compra demais ou reage tarde a queda de demanda, travando capital que poderia ser usado melhor.
+
+Por que esse nicho
+A dor é forte porque estoque parado é dinheiro imobilizado e, em muitos casos, perda direta por obsolescência, desconto ou baixa rotação. O dinheiro envolvido é fácil de explicar para executivo: “quanto caixa está preso?” e “quanto pode ser liberado?”. Além disso, já há mercado validado para otimização de inventário, o que indica demanda, mas muitas ferramentas são mais amplas e voltadas a previsão e reposição, não a uma descoberta executiva rápida.
+
+Menor demonstração
+Entrada: uma planilha exportada do ERP com SKU, saldo, custo, venda dos últimos 12 meses, lead time e classificação básica de produto.
+
+Processamento: a solução identifica itens sem giro, itens em queda de velocidade, excesso em relação à demanda e valor de capital imobilizado.
+
+Saída: uma lista curta com os top 5 itens ou categorias que mais travam caixa, estimativa de valor preso e ação recomendada, como reduzir compra, remanejar, liquidar ou renegociar.
+
+Momento uau
+“Quando o executivo viu o resultado, percebeu que havia R$ X mil ou R$ X milhões presos em itens de baixa rotação que ninguém estava priorizando, e que uma ação simples poderia liberar caixa em semanas.” Isso é convincente porque é inesperado, mensurável e facilmente ligado a dinheiro.
+
+Demonstração de 5 minutos
+Problema: mostrar que a empresa compra e estoca sem visibilidade clara do capital parado.
+
+Entrada dos dados: carregar uma planilha do estoque e vendas exportada do sistema atual.
+
+Descoberta encontrada: destacar os SKUs com maior valor preso e menor giro, com tendência de piora.
+
+Impacto estimado: mostrar quanto caixa poderia ser liberado e quanto risco de obsolescência existe.
+
+Próximo passo recomendado: revisar políticas de compra, liquidar itens críticos e ajustar reposição dos itens saudáveis.
+
+Escala do produto
+Versão 1: identificar estoque parado e capital imobilizado em uma empresa média.
+
+Versão 2: expandir para priorizar oportunidades de margem em compras, reposição e transferência entre unidades.
+
+Versão 3: virar uma plataforma de descoberta de oportunidades operacionais e financeiras, começando por estoque e depois ampliando para receita, contratos e perdas.
+
+Hipóteses
+Mercado: existe comprador para uma ferramenta que mostra capital parado de forma clara e acionável?
+
+Usuário: o gestor de operações ou financeiro realmente sente a dor e tem poder de decisão?
+
+Valor: a descoberta gera ação rápida, ou vira apenas mais um relatório?
+
+Produto: dá para provar valor com poucos dados exportados do ERP, sem integração longa?
+
+O que pode matar a ideia
+A principal ameaça é virar uma ferramenta parecida demais com softwares de inventory optimization já existentes, que também prometem reduzir excesso e melhorar caixa. Outra ameaça é falta de confiança: se o cálculo de “capital preso” parecer impreciso, o executivo pode ignorar a recomendação. Há ainda o risco de o problema não ser urgente o bastante em empresas pequenas, ou de grandes empresas já possuírem ferramentas e equipes para isso.
+
+Ranking da ideia
+Dor: 5/5. O excesso de estoque e o capital parado são dores bem concretas.
+
+Valor: 5/5. O ganho é diretamente financeiro e fácil de medir.
+
+Simplicidade: 4/5. Dá para começar com uma planilha exportada.
+
+Demonstração: 5/5. Um executivo entende isso em minutos.
+
+Escalabilidade: 4/5. Começa em estoque, mas pode evoluir para outras oportunidades.
+
+Parecer final
+Existe oportunidade real? Parcialmente, com boa força para PoC. O espaço já é ocupado por ferramentas de inventory optimization, mas a lacuna ainda existe para uma solução mais simples, rápida e orientada a descoberta executiva de valor.
+
+Melhor produto para a primeira PoC: uma solução de identificação de estoque parado e capital imobilizado para empresas médias de distribuição, varejo leve ou indústria leve.
+
+Hipótese a validar primeiro: se o comprador realmente considera “caixa travado em estoque” uma dor prioritária o suficiente para agir imediatamente.
+
+Risco principal: ser percebido como mais um software de inventário em um mercado já competitivo, sem diferenciação clara na proposta de descoberta de oportunidade.

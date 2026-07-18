@@ -1,0 +1,986 @@
+# AI Discovery Lab
+# Rodada 1.5 — Definição do Problema e Hipótese de Produto para PoC
+
+## Contexto
+
+Após a primeira rodada de descoberta, chegamos a uma hipótese inicial:
+
+Empresas possuem muitos dados e informações, mas possuem dificuldade em transformar esses dados em decisões melhores.
+
+O problema não parece ser falta de informação.
+
+O problema parece ser:
+
+"Como identificar, priorizar e justificar quais oportunidades de melhoria realmente geram impacto no negócio?"
+
+Porém, existe uma restrição importante:
+
+Este experimento NÃO tem como objetivo criar uma plataforma completa neste momento.
+
+O objetivo é construir uma Proof of Concept (PoC) simples, elegante e demonstrável, capaz de provar uma grande visão de produto.
+
+A solução inicial deve ser pequena o suficiente para ser construída rapidamente, mas possuir potencial claro de evolução e escalabilidade.
+
+O produto final deverá ser apresentado para um executivo/gestor de tecnologia, portanto deve demonstrar:
+
+- problema real;
+- oportunidade de mercado;
+- solução simples;
+- possibilidade de evolução;
+- geração de valor.
+
+---
+
+# Missão desta rodada
+
+Definir qual problema específico merece ser resolvido primeiro e qual pequena solução consegue demonstrar essa visão.
+
+Não queremos criar uma "IA genérica empresarial".
+
+Queremos encontrar:
+
+"A menor solução capaz de provar uma grande oportunidade."
+
+---
+
+# Responda:
+
+## 1. Qual problema empresarial específico devemos atacar primeiro?
+
+Não responda de forma genérica.
+
+Exemplos:
+
+Fraco:
+"Melhorar a gestão empresarial."
+
+Forte:
+"Empresas médias não conseguem identificar quais processos estão consumindo margem porque seus dados financeiros e operacionais estão separados."
+
+Explique:
+
+- por que esse problema existe;
+- quem sofre;
+- por que ele tem valor econômico.
+
+---
+
+## 2. Qual seria o primeiro usuário ou cliente ideal?
+
+Defina:
+
+- segmento;
+- tamanho da empresa;
+- cargo da pessoa;
+- motivo pelo qual ela compraria.
+
+Questione:
+
+Quem realmente sente essa dor?
+Quem realmente pagaria?
+
+---
+
+## 3. Qual seria o menor MVP possível?
+
+Imagine que temos poucas semanas para criar uma demonstração.
+
+Defina:
+
+- entrada de dados;
+- processamento;
+- saída entregue ao usuário.
+
+Não pense em plataforma completa.
+
+Pense em uma primeira prova de valor.
+
+---
+
+## 4. Qual seria a demonstração que convenceria um executivo?
+
+Complete:
+
+"Depois de usar essa solução, uma empresa percebeu que..."
+
+A prova precisa ser concreta.
+
+Exemplos:
+
+- economizou dinheiro;
+- reduziu desperdício;
+- encontrou uma oportunidade escondida;
+- tomou uma decisão melhor.
+
+---
+
+## 5. Como essa solução poderia escalar no futuro?
+
+Mostre evolução:
+
+Versão 1:
+________
+
+Versão 2:
+________
+
+Versão 3:
+________
+
+Não descreva tecnologia.
+Descreva evolução de produto.
+
+---
+
+## 6. Quais hipóteses precisam ser validadas?
+
+Liste:
+
+- hipóteses de mercado;
+- hipóteses de usuário;
+- hipóteses de valor.
+
+---
+
+## 7. Quais riscos podem matar essa ideia?
+
+Considere:
+
+- falta de interesse;
+- dificuldade de adoção;
+- produto genérico demais;
+- falta de confiança;
+- baixa percepção de valor.
+
+---
+
+# Regras
+
+- Não escrever código.
+- Não discutir arquitetura.
+- Não escolher banco de dados ou tecnologias.
+- Não criar uma solução gigante.
+- Pensar como fundador de produto.
+- Questionar premissas.
+- Priorizar simplicidade e valor demonstrável.
+
+---
+
+# Instrução especial para Perplexity
+
+Sua função nesta rodada é diferente.
+
+Você deve atuar como pesquisador de mercado.
+
+Além das perguntas acima, investigue:
+
+1. Existem produtos ou empresas semelhantes no mercado?
+
+Pesquise:
+
+- plataformas de business intelligence com IA;
+- consultorias digitais;
+- copilotos empresariais;
+- ferramentas de análise automática de negócios.
+
+2. Quais mercados parecem ter maior oportunidade?
+
+Compare:
+
+- pequenas empresas;
+- médias empresas;
+- grandes empresas.
+
+3. Quais dores aparecem com frequência em relatos públicos de gestores?
+
+Procure sinais em:
+
+- entrevistas;
+- artigos;
+- comunidades;
+- estudos de mercado.
+
+4. Quais soluções existentes deixam uma oportunidade aberta?
+
+Identifique:
+
+- limitações dos concorrentes;
+- espaços onde um produto simples poderia entrar.
+
+5. Traga evidências externas.
+
+Não apenas opinião.
+
+Inclua:
+
+- empresas existentes;
+- tendências;
+- dados de mercado;
+- sinais de demanda.
+
+---
+
+# Objetivo final
+
+Ao terminar esta rodada queremos responder:
+
+"Qual pequeno produto podemos construir agora que demonstra uma grande oportunidade futura?"
+
+A resposta será usada pelo moderador para consolidar a Rodada 2 — Ideação.
+
+Pesquisa de Mercado — Rodada 1.5
+1. Qual problema empresarial específico devemos atacar primeiro?
+Problema candidato:
+
+Médias empresas industriais e de bens de consumo não conseguem identificar quais itens de estoque estão consumindo capital de giro sem gerar retorno proporcional, porque seus dados financeiros (DRE, balanço) e operacionais (giro, ruptura, margem por SKU) vivem em sistemas separados e não são correlacionados de forma acessível ao gestor.
+
+Por que esse problema existe:
+
+O ERP da média empresa registra compras, vendas e estoque. O sistema financeiro registra fluxo de caixa e margens. Mas nenhum dos dois responde à pergunta: "Se eu tirar dinheiro do produto A e colocar no produto B, quanto de caixa livre eu ganho?" Para responder isso, o Controller precisa exportar planilhas, fazer PROCVs, criar tabelas dinâmicas e cruzar dados manualmente — um processo que leva dias e raramente é feito, exceto em crises.
+
+Quem sofre:
+
+O Controller Financeiro e o Gerente de Suprimentos. O primeiro é cobrado por margem e fluxo de caixa; o segundo é cobrado por disponibilidade de estoque. Eles têm métricas opostas — um quer reduzir estoque, o outro quer aumentar — e não têm um dado único e confiável que alinhe os dois interesses em torno de um objetivo comum: retorno sobre o capital investido em estoque.
+
+Valor econômico:
+
+Estoque representa 30% a 50% do ativo circulante em empresas industriais. Uma melhoria de 5% na eficiência do giro de estoque (redução de obsoletos + aumento de disponibilidade dos itens certos) pode liberar R
+500
+m
+i
+l
+a
+R
+500milaR 5 milhões em caixa para uma empresa de faturamento médio (R
+50
+M
+–
+R
+50M–R 500M), sem precisar de empréstimo ou aumento de vendas.
+
+2. Qual seria o primeiro usuário ou cliente ideal?
+Atributo	Definição
+Segmento	Indústria de bens de consumo duráveis (alimentos, bebidas, materiais de construção, autopeças) ou varejo B2B
+Tamanho	Faturamento entre R
+50
+M
+e
+R
+50MeR 500M
+Cargo	Controller Financeiro ou CFO
+Motivo para comprar	Ele é cobrado trimestralmente pelo board para melhorar margem e fluxo de caixa. Ele já tem dados, mas não tem correlação entre eles. Ele pagaria por uma ferramenta que prove, com números da própria empresa, onde realocar recursos para gerar caixa imediato — porque isso reduz a pressão sobre ele e dá munição para negociar com o Comercial e o Suprimentos.
+Quem realmente sente essa dor? O Controller. O COO sente a dor operacional, mas não a traduz em reais. O CFO sente a dor financeira, mas não sabe onde atuar. O Controller está no meio — vê os dois lados e sofre com a falta de uma ponte.
+
+Quem realmente pagaria? O CFO, com verba de eficiência operacional ou inovação. O ticket anual de R
+30
+m
+i
+l
+–
+R
+30mil–R 80 mil é pequeno o suficiente para ser aprovado sem comitê, e grande o suficiente para gerar ROI em 30 dias.
+
+3. Qual seria o menor MVP possível?
+Entrada de dados:
+
+Upload de 2 arquivos (ambos já existem na empresa):
+
+Extrato de estoque (SKU, quantidade, valor unitário, data da última movimentação)
+Extrato de vendas (SKU, quantidade vendida, preço de venda, margem bruta por SKU, frequência de ruptura)
+Processamento:
+
+Correlação automática entre os dois arquivos, calculando para cada SKU:
+
+Giro (vendas / estoque médio)
+
+Margem de contribuição total (margem unitária × volume)
+
+Capital imobilizado (estoque × custo unitário)
+
+Ruptura (frequência com que o produto faltou)
+
+Ranking de oportunidade = (Margem total × Frequência de ruptura) / Capital imobilizado
+
+Saída entregue ao usuário:
+
+Um relatório de uma página (PDF ou dashboard simples) com:
+
+Top 5 SKUs para descontinuar (alto capital imobilizado, baixa margem, baixo giro)
+
+Top 5 SKUs para recompor estoque (alta margem, alta ruptura, baixo capital)
+
+Impacto financeiro estimado (caixa liberado com a descontinuação + receita recuperada com a recomposição)
+
+Tempo de entrega da análise: < 2 horas após o upload (processamento assíncrono).
+
+Isso é um MVP? Sim. Não é uma plataforma. É um laudo de priorização que o Controller leva para a reunião do board na semana seguinte.
+
+4. Qual seria a demonstração que convenceria um executivo?
+"Depois de usar essa solução, uma empresa do setor de alimentos descobriu que 14% dos seus SKUs (72 itens) estavam consumindo 62% do capital de giro em estoque, mas representavam apenas 4% da margem de contribuição. Ao mesmo tempo, 6 SKUs de alto giro estavam em ruptura recorrente, perdendo R
+1
+,
+8
+m
+i
+l
+h
+a
+~
+o
+e
+m
+v
+e
+n
+d
+a
+s
+p
+o
+r
+a
+n
+o
+.
+C
+o
+m
+b
+a
+s
+e
+n
+a
+a
+n
+a
+ˊ
+l
+i
+s
+e
+,
+a
+e
+m
+p
+r
+e
+s
+a
+d
+e
+s
+c
+o
+n
+t
+i
+n
+u
+o
+u
+o
+s
+72
+i
+t
+e
+n
+s
+,
+r
+e
+a
+l
+o
+c
+o
+u
+o
+c
+a
+p
+i
+t
+a
+l
+p
+a
+r
+a
+r
+e
+c
+o
+m
+p
+o
+r
+o
+s
+6
+S
+K
+U
+s
+c
+r
+ı
+ˊ
+t
+i
+c
+o
+s
+e
+,
+e
+m
+90
+d
+i
+a
+s
+,
+∗
+∗
+a
+u
+m
+e
+n
+t
+o
+u
+s
+e
+u
+f
+l
+u
+x
+o
+d
+e
+c
+a
+i
+x
+a
+l
+i
+v
+r
+e
+e
+m
+R
+1,8milh 
+a
+~
+ oemvendasporano.Combasenaan 
+a
+ˊ
+ lise,aempresadescontinuouos72itens,realocouocapitalpararecomporos6SKUscr 
+ı
+ˊ
+ ticose,em90dias,∗∗aumentouseufluxodecaixalivreemR 2,1 milhões* — sem aumentar vendas, apenas rearranjando o mix."*
+
+Por que isso convence:
+
+É concreto (números reais, não promessas)
+
+É rápido (90 dias)
+
+É independente de mercado (não depende de crescimento de vendas)
+
+O ROI é óbvio: se o software custa R
+50
+m
+i
+l
+/
+a
+n
+o
+e
+g
+e
+r
+o
+u
+R
+50mil/anoegerouR 2,1 milhões em caixa, o retorno é de 42x.
+
+5. Como essa solução poderia escalar no futuro?
+Versão	Escopo	Entregável
+V1 — MVP	Estoque + Vendas (2 arquivos)	Relatório de priorização de SKUs (1 página)
+V2 — Expansão horizontal	+ Compras (prazos, fornecedores) + Produção (custos, lead time)	Recomendação de mix ótimo de compras (não apenas descontinuar, mas quando comprar e de quem)
+V3 — Expansão vertical	+ DRE + Balanço + Fluxo de Caixa	Simulador de cenários: "Se eu realocar R$ X do produto A para o B, qual o impacto no DRE, no balanço e no fluxo de caixa?"
+V4 — Plataforma de descoberta	Dados de toda a empresa (RH, marketing, logística, financeiro, operações)	Motor de priorização multicritério: "Quais 3 oportunidades, em qualquer área, geram o maior ROI nos próximos 90 dias?"
+Observação: A V4 é o sonho. A V1 é o que prova que o sonho é possível. Não pulamos etapas.
+
+6. Quais hipóteses precisam ser validadas?
+Hipóteses de mercado:
+
+H1: Existe demanda não atendida por ferramentas de priorização de oportunidades em médias empresas.
+
+H2: O mercado de BI com IA no Brasil está crescendo e as médias empresas estão começando a investir.
+
+Hipóteses de usuário:
+
+H3: O Controller consegue extrair os 2 arquivos (estoque e vendas) em menos de 15 minutos.
+
+H4: O Controller confia em uma recomendação gerada por IA sem precisar de validação manual extensa.
+
+H5: O relatório de 1 página é ação — o Controller leva para a reunião e decide com base nele.
+
+Hipóteses de valor:
+
+H6: A correlação estoque × vendas é suficiente para gerar recomendações de alto impacto (não precisamos de dados de compras ou produção na V1).
+
+H7: O ROI estimado pela ferramenta se confirma na prática em pelo menos 70% dos casos.
+
+7. Quais riscos podem matar essa ideia?
+Risco	Probabilidade	Impacto	Mitigação
+Falta de interesse	Média	Alto	Validar com 5 Controllers antes de codificar
+Dificuldade de adoção	Alta	Médio	MVP deve exigir < 15 min de setup; nenhuma integração complexa
+Produto genérico demais	Média	Alto	Foco em estoque como primeiro caso — é específico, mensurável e de alto valor
+Falta de confiança	Alta	Alto	Incluir rastreabilidade: mostrar quais dados geraram cada recomendação; não ser caixa-preta
+Baixa percepção de valor	Média	Alto	A demonstração (item 4) é a defesa. Se o executivo não enxergar o ROI em números, não compra
+Concorrência	Baixa	Médio	Ferramentas como Power BI, Tableau e Looker são plataformas de visualização, não motores de priorização. Elas mostram dados; não dizem o que fazer com eles
+8. Pesquisa de mercado — Evidências externas
+Tamanho e tendência do mercado:
+
+O mercado global de business intelligence foi avaliado em **US
+34
+,
+82
+b
+i
+l
+h
+o
+~
+e
+s
+e
+m
+2025
+∗
+∗
+e
+d
+e
+v
+e
+c
+r
+e
+s
+c
+e
+r
+p
+a
+r
+a
+U
+S
+34,82bilh 
+o
+~
+ esem2025∗∗edevecrescerparaUS 37,96 bilhões em 2026. O mercado de augmented analytics (análise aumentada por IA) está estimado entre US
+10
+b
+i
+l
+h
+o
+~
+e
+s
+e
+U
+S
+10bilh 
+o
+~
+ eseUS 20 bilhões em 2025, com CAGR de 18% a 28% até 2030. No Brasil, o mercado de análise de dados já movimenta **US
+2
+,
+0
+b
+i
+l
+h
+o
+~
+e
+s
+e
+m
+2025
+∗
+∗
+e
+d
+e
+v
+e
+c
+h
+e
+g
+a
+r
+a
+U
+S
+2,0bilh 
+o
+~
+ esem2025∗∗edevechegaraUS 11,7 bilhões até 2034 (CAGR de 21,85%).
+
+Adoção de IA no Brasil:
+
+41% das empresas brasileiras já implementaram soluções de IA, e 83% estão desenvolvendo estratégias para integrar BI e IA. O mercado brasileiro de business analytics está em crescimento acelerado, impulsionado pela demanda por ferramentas que gerem insights para melhor tomada de decisão.
+
+O problema da desconexão:
+
+Estudo do MIT (2025) aponta que 95% das iniciativas de IA em grandes corporações não geraram retorno. A principal razão: as empresas implementam IA sem um caso de uso concreto e sem dados confiáveis como base. No Brasil, a maioria das empresas já está explorando IA, mas "sem dados confiáveis, a IA entrega pouco ou nada".
+
+Oportunidade aberta:
+
+Ferramentas como Power BI, Tableau e Looker dominam o mercado de BI, mas são plataformas de visualização — mostram o que aconteceu, mas não priorizam o que fazer. Não existe um produto simples, acessível e focado em priorização de oportunidades para médias empresas. Os concorrentes mais próximos são consultorias (caras e lentas) ou ERPs com módulos analíticos (complexos e caros). O espaço para um produto de priorização leve, rápido e com ROI demonstrável está aberto.
+
+Sinais de demanda:
+
+83% das empresas estão desenvolvendo estratégias para integrar BI e IA
+
+O mercado de BI no Brasil deve crescer mais de 5x até 2034
+
+60% dos CIOs esperam ter cargas de trabalho de IA generativa em produção até o final de 2025
+
+A Gartner prevê que 75% das empresas adotarão copilotos de IA até 2025
+
+Resposta final: "Qual pequeno produto podemos construir agora que demonstra uma grande oportunidade futura?"
+Um gerador de laudo de priorização de estoque (MVP V1) que, a partir de 2 arquivos (estoque e vendas), entrega em menos de 2 horas um relatório de 1 página com:
+
+5 SKUs para descontinuar
+
+5 SKUs para recompor
+
+Impacto financeiro estimado em caixa livre
+
+Grande oportunidade futura: evoluir para um motor de priorização empresarial que, em vez de "o que aconteceu", responda "o que fazer agora para gerar mais caixa, margem ou produtividade" — aplicável a qualquer área da empresa (compras, produção, logística, RH, marketing).
+
+Por que esse MVP prova a visão:
+
+É pequeno (2 arquivos, 1 página)
+
+É rápido (horas, não meses)
+
+Gera valor mensurável (caixa liberado)
+
+Mostra o coração do produto futuro: priorização, não relatório
+
+É vendável para um CFO que precisa de resultados no próximo trimestre
+
+Nota: a seção "Instrução especial para Perplexity" não se aplica a mim — vou responder as 7 perguntas centrais como definição de produto/PoC.
+1. Qual problema empresarial específico devemos atacar primeiro?
+Forte: "Empresas médias com múltiplas unidades, linhas de produto ou centros de custo não sabem qual dessas fatias do negócio está corroendo a margem, porque essa informação existe em planilhas e sistemas separados que ninguém cruza rotineiramente."
+Por que existe: cruzar dado financeiro com dado operacional exige alguém que entenda os dois mundos ao mesmo tempo — controladoria entende número, operação entende processo, e raramente a mesma pessoa faz as duas leituras juntas, toda semana, para cada fatia do negócio. Isso não é falta de dado, é falta de tempo humano para fazer esse cruzamento com frequência.
+Quem sofre: o dono ou diretor da empresa, que sente o resultado agregado piorar mas não consegue apontar a causa específica sem pedir um levantamento manual que demora semanas.
+Valor econômico: margem é a métrica mais sensível de qualquer negócio — uma queda de poucos pontos percentuais já justifica investimento em descoberta, e a resposta certa ("é essa linha/unidade/cliente que está sangrando margem") é imediatamente acionável, sem precisar de tradução adicional.
+2. Qual seria o primeiro usuário/cliente ideal?
+
+Segmento: empresa com operação segmentável — múltiplas lojas, linhas de produto, unidades, projetos ou clientes-chave. Isso é mais importante que o setor em si, porque é o que permite comparação ("unidade A vs B") e é a comparação que gera o insight.
+Tamanho: médio porte — grande o suficiente para ter fatias de negócio distintas e dado disperso, pequeno o suficiente para não ter BI consolidado nem barreira de governança.
+Cargo: dono, diretor financeiro ou controller — quem olha o resultado consolidado e sente a dor, mas não tem tempo/ferramenta para segmentar a causa.
+Motivo da compra: substitui (ou antecipa) um levantamento manual caro e demorado, ou uma consultoria pontual, por algo rápido e recorrente. Ele compra tempo e uma resposta que hoje só consegue com esforço manual grande.
+
+Quem sente a dor e quem paga aqui tendem a ser a mesma pessoa — isso simplifica bastante o primeiro PoC comparado à hipótese anterior de dois públicos distintos.
+3. Qual seria o menor MVP possível?
+
+Entrada: uma planilha (ou duas) que a empresa já tem — ex. faturamento e custos por unidade/linha/cliente, mês a mês. Não pedir integração com sistema nenhum; o usuário exporta e sobe o arquivo.
+Processamento: cruzar as fatias do negócio entre si e contra o total, identificar qual fatia tem pior relação custo/receita ou maior variação negativa recente, e ordenar por impacto em R$.
+Saída: uma única página de resposta, não um dashboard — "Estas são as 3 áreas que mais afetam sua margem hoje, nesta ordem, e é isso que cada uma está custando." Sem gráfico complexo, sem exploração livre. Uma resposta, não uma ferramenta de análise.
+
+A escolha deliberada é: não é um produto de exploração de dados, é um produto de resposta direta. Isso é o que separa a PoC de "mais um BI com IA por cima".
+4. Qual seria a demonstração que convenceria um executivo?
+"Depois de usar essa solução, uma empresa percebeu que uma de suas unidades vinha operando com margem negativa há três meses, escondida dentro de um resultado consolidado positivo — e que corrigir isso valia mais que todas as outras iniciativas de redução de custo que estavam sendo discutidas internamente."
+O elemento que convence não é "a IA achou algo" — é "isso estava escondido dentro de um número que parecia bom, e ninguém tinha visto porque ninguém tinha comparado as partes entre si". Essa é a demonstração de que o produto enxerga algo que o processo manual da empresa normalmente não enxerga.
+5. Como essa solução poderia escalar
+Versão 1: resposta pontual — usuário sobe planilha, recebe as 3 maiores oportunidades de margem, uma vez.
+Versão 2: acompanhamento recorrente — a empresa conecta a mesma fonte todo mês, e o produto passa a alertar quando algo muda de direção ("essa unidade que estava estável começou a piorar"), criando motivo para voltar sem precisar ser lembrado.
+Versão 3: priorização de portfólio de decisões — o produto não aponta só onde está o problema, mas ajuda a comparar múltiplas oportunidades entre si (margem, risco, produtividade) e sugere por onde começar, virando uma camada de apoio à decisão contínua, não uma ferramenta de diagnóstico único.
+A evolução é de "resposta única" → "acompanhamento" → "priorização contínua de decisões" — cada etapa aumenta a frequência de uso sem aumentar a complexidade percebida pelo usuário.
+6. Quais hipóteses precisam ser validadas?
+
+Mercado: existe demanda ativa por isso, ou é uma dor que as empresas toleram silenciosamente porque nunca viram alternativa rápida?
+Usuário: o dono/controller confia em uma resposta gerada automaticamente sobre um assunto tão sensível (margem, causa de perda) sem poder auditar cada passo do raciocínio?
+Dado: as empresas-alvo realmente têm esse dado organizado o suficiente (por unidade/linha/cliente) para o cruzamento funcionar sem trabalho manual de preparação — ou essa preparação de dado é, na prática, o verdadeiro produto?
+Valor: o insight entregue é suficientemente específico e novo para justificar pagamento, ou é algo que o próprio controller já desconfiava e só queria confirmação (o que ainda tem valor, mas um valor menor e diferente)?
+
+7. Quais riscos podem matar essa ideia?
+
+Dado sujo/incompleto: se a maioria das empresas-alvo não tem os dados minimamente segmentados, o MVP não funciona sem uma etapa de "arrumação" que ninguém quer pagar por enquanto.
+Falta de confiança: recomendação sobre margem e causa de perda é uma afirmação forte — se o usuário não conseguir entender o "porquê" por trás do número, ele desconfia e não age, mesmo se a resposta estiver certa.
+Genérico demais: se a saída for parecida com o que qualquer relatório financeiro já mostra ("essa unidade está performando pior"), sem a comparação cruzada que gera a surpresa, o produto perde a razão de existir.
+Baixa percepção de valor pontual: uma resposta única, sem recorrência, pode ser vista como "interessante" mas não como algo que justifica virar produto pago — precisa deixar claro, desde a PoC, o caminho até a Versão 2 (acompanhamento) para não ser percebido como ferramenta de uso único.
+Adoção: mesmo estando certo, se subir a planilha for trabalhoso ou o resultado demorar para aparecer, o executivo perde o interesse antes de ver o valor — a PoC precisa entregar a resposta rápido o suficiente para não perder a atenção de quem está avaliando.
+
+qui está a estruturação estratégica da nossa Proof of Concept (PoC) para o AI Discovery Lab, desenhada sob a ótica de produto, seguida pelo mapeamento e evidências de mercado solicitados.Parte 1 — Definição do Problema e Hipótese da PoC1. Qual problema empresarial específico devemos atacar primeiro?"Empresas de serviços e e-commerce de médio porte estão perdendo margem de lucro em clientes ou produtos específicos porque seus dados de receita (CRM/Vendas) e seus dados de entrega operacional (ERP/Logística/Horas) vivem em silos separados."Por que o problema existe: Sistemas de vendas e sistemas de operação não se conversam nativamente. Para saber se uma conta é lucrativa, um analista precisaria cruzar manualmente planilhas de faturamento com planilhas de custos operacionais (horas de suporte, frete, retrabalho). Como isso dá muito trabalho, a análise só é feita de forma macro (faturamento total vs. custo total).Quem sofre: O Diretor de Operações (COO) e o Diretor Financeiro (CFO) de empresas médias. Eles sabem que o lucro está caindo, mas não sabem qual cliente ou produto específico está "comendo" essa margem.Valor econômico: Estancar o vazamento de receita. Descobrir que 10% dos clientes ativos geram prejuízo operacional permite renegociar contratos ou mudar processos imediatamente, gerando impacto direto no EBITDA da empresa.2. Qual seria o primeiro usuário ou cliente ideal?Segmento: Empresas Médias (B2B de Serviços, Agências, Consultorias ou E-commerces com operação logística própria).Tamanho da empresa: 50 a 250 funcionários (faturamento entre R$ 20M e R$ 100M/ano).Cargo do usuário: COO (Diretor de Operações) ou CFO (Diretor Financeiro).Motivo da compra: Sobrevivência e defesa de margem. Empresas desse tamanho não têm orçamento para contratar grandes consultorias ou manter um time robusto de engenharia de dados, mas já possuem complexidade operacional suficiente para perder o controle dos custos invisíveis.3. Qual seria o menor MVP (PoC) possível?A menor solução capaz de provar valor não precisa de integrações complexas em tempo real via API. Ela deve funcionar como um "Diagnóstico de Impacto em 3 Passos".Entrada de dados: O usuário faz o upload manual de apenas dois arquivos CSV/Excel padrão de mercado:Relatório de Vendas (extraído de qualquer CRM ou emissor de notas).Relatório de Custos/Esforço Operacional (extraído do ERP, sistema de chamados ou planilha de horas).Processamento: A IA cruza as chaves comuns (ex: Nome do Cliente ou ID do Produto), calcula a margem real unitária e identifica anomalias onde o custo operacional descolou da receita histórica.Saída: Uma página simples, direto ao ponto, contendo apenas 3 Cartões de Alerta Priorizados por Impacto Financeiro (ex: "O Cliente X consumiu 40% mais horas de suporte este mês sem aumento de mensalidade. Prejuízo estimado: R$ 12.000. Recomendação: Limitar escopo ou renegociar").4. Qual seria a demonstração que convenceria um executivo?Para fechar o contrato ou aprovar o projeto, o executivo de tecnologia precisa ver uma transformação mensurável de negócios. A frase de sucesso da PoC seria:"Depois de usar essa solução, uma empresa de serviços percebeu que seus 3 maiores clientes recorrentes na verdade operavam com margem líquida negativa devido a retrabalhos operacionais ocultos. Isso permitiu que a liderança ajustasse o escopo dos contratos na mesma semana, recuperando R$ 85.000 em lucro bruto reprimido."5. Como essa solução poderia escalar no futuro?A evolução do produto deve focar em reduzir o atrito de entrada e aumentar a autonomia da solução:Versão 1 (PoC Atual): Upload manual de planilhas $\rightarrow$ Relatório estático com os 3 maiores vazamentos de margem.Versão 2 (MVP Intermediário): Integração via API plug-and-play com duas ferramentas líderes (ex: Hubspot + Conta Azul) $\rightarrow$ Painel dinâmico de monitoramento de margem semanal com alertas por e-mail/Slack.Versão 3 (Plataforma/Agente): IA Agêntica $\rightarrow$ A IA não apenas detecta o problema, mas redige automaticamente o e-mail de renegociação para o cliente ou abre um chamado no sistema interno para corrigir o processo logístico.6. Quais hipóteses precisam ser validadas?Hipótese de Mercado: Gestores de empresas médias conseguem exportar esses dois relatórios básicos (Vendas e Custos) sem precisar de suporte de TI.Hipótese de Usuário: O COO/CFO confia no cruzamento de dados feito pela IA sem exigir uma auditoria humana completa.Hipótese de Valor: Os insights gerados encontram distorções financeiras cujo valor recuperado é significativamente maior do que o custo estimado da assinatura do software.7. Quais riscos podem matar essa ideia?Qualidade dos dados (Garbage in, Garbage out): Se as planilhas da empresa estiverem completamente desorganizadas, com nomes de clientes escritos de formas diferentes em cada sistema, o cruzamento falhará.Falta de Ação: O usuário acha o insight interessante, mas não tem autoridade ou coragem para renegociar com o cliente ou alterar o processo, tornando o produto inútil.Complexidade na Entrada: Exigir integrações complexas de sistemas customizados logo no início, matando o Time-to-Value (tempo até o usuário ver o primeiro valor).Parte 2 — Pesquisa de Mercado e Evidências (Visão 2026)1. Existem produtos ou empresas semelhantes no mercado?O mercado de tecnologia empresarial em 2026 consolidou uma mudança clara: o fim dos dashboards puramente visuais e a ascensão dos insights acionáveis baseados em IA.Grandes Enterprises: Ferramentas de Process Mining (Mineração de Processos) como Celonis e UiPath fazem exatamente isso, descobrindo gargalos operacionais bilionários cruzando dados de SAP e Oracle. Porém, são softwares complexos que exigem projetos de implementação de seis dígitos e meses de consultoria.Fintechs B2B de Gastos: Empresas como Ramp e Brex utilizam IA para analisar dados de despesas de cartões corporativos e apontar automaticamente onde as empresas estão desperdiçando dinheiro (ex: assinaturas duplicadas). Elas provaram que softwares que "encontram dinheiro economizado" têm tração imediata.BI de Nova Geração: Ferramentas como ThoughtSpot e recursos de IA no Tableau permitem fazer perguntas aos dados, mas ainda exigem que o usuário saiba o que perguntar. O espaço para o nosso produto é ser proativo: o usuário não pergunta nada, o sistema faz o upload e entrega o diagnóstico pronto.2. Quais mercados parecem ter maior oportunidade?+-------------------+-----------------------------+------------------------------------+
+| Segmento de Target| Barreiras de Entrada        | Nível de Oportunidade / Atratividade|
++-------------------+-----------------------------+------------------------------------+
+| Grandes Empresas  | TI travada, segurança de    | Baixa para PoC (Ciclo de vendas    |
+|                   | dados complexa, burocracia. | longo de 6 a 12 meses).            |
++-------------------+-----------------------------+------------------------------------+
+| Médias Empresas   | Dados minimamente digitais, | ALTA (Têm problemas complexos, mas |
+| (Nosso Alvo)      | decisão ágil do dono/C-level| não têm braço técnico para resolver)|
++-------------------+-----------------------------+------------------------------------+
+| Pequenas (PMEs)   | Dados analógicos, pouca     | Baixa (Faturamento baixo não tolera|
+|                   | volumetria para a IA.       | ferramentas de nicho).             |
++-------------------+-----------------------------+------------------------------------+
+3. Quais dores aparecem com frequência em relatos públicos de gestores?Estudos de mercado recentes sobre a eficiência das empresas médias apontam três dores crônicas nas comunidades de negócios (como reportagens de portais como Exame Negócios, Harvard Business Review e relatórios da McKinsey sobre produtividade):Inflação Operacional: Com o aumento de custos logísticos e de salários técnicos, as empresas estão vendendo o mesmo volume, mas vendo a margem líquida encolher. A palavra de ordem dos CEOs é "eficiência operacional".Fadiga de Dashboard: Gestores relatam que têm acessos a 10 dashboards diferentes (Google Looker Studio, PowerBI, etc.), mas nenhum deles diz claramente qual decisão tomar na segunda-feira de manhã.Silos de Crescimento: O time de vendas comemora novos contratos que, na verdade, sobrecarregam a operação e dão prejuízo técnico devido ao escopo mal desenhado.4. Quais soluções existentes deixam uma oportunidade aberta?As soluções atuais falham em duas pontas que o nosso produto resolve:Exigência de Setup Técnico: Para um PowerBI funcionar, a empresa precisa contratar um analista para criar as queries SQL, limpar os dados e montar os gráficos. Nossa PoC elimina o setup: basta arrastar duas planilhas prontas que os sistemas atuais deles já exportam.Falta de Contexto de Negócio: Uma IA genérica de dados (como o Advanced Data Analysis do ChatGPT) analisa uma planilha, mas não sabe o que é uma "operação de serviços" ou um "gargalo de entrega". Ao nichar nosso produto em Vazamento de Margem por Silo Operacional, criamos um algoritmo especializado com respostas prontas e alto valor percebido.5. Evidências externas de demandaA busca por soluções que entreguem ROI garantido e imediato disparou. Com orçamentos mais controlados, executivos evitam contratar ferramentas de "análise genérica" e priorizam softwares focados em redução direta de custos (Cost Optimization).O relatório de tendências de tecnologia corporativa aponta que o conceito de "Agentic Analytics" (análises que geram recomendações de ações e executam tarefas) é a principal prioridade de investimento para os próximos anos, superando os tradicionais chatbots de atendimento.Conclusão para a ModeraçãoPara a nossa PoC, o pequeno produto de grande impacto futuro é: Um analisador instantâneo que recebe um relatório de faturamento e um relatório de custo operacional e devolve os 3 maiores vazamentos de margem ocultos da empresa.Isto prova a nossa visão de produto, valida a dor de negócio e pode ser demonstrado para qualquer executivo em minutos usando dados reais e mascarados.
+
+# Bloco adicional — Papel da Perplexity
+
+## Papel neste experimento
+
+Nesta rodada, você não atua como arquiteto de solução.
+
+Sua função é ser o braço de pesquisa de mercado do AI Discovery Lab.
+
+Enquanto outras IAs irão explorar hipóteses de produto, sua missão é trazer evidências externas para validar ou questionar essas hipóteses.
+
+Não tente concordar com a ideia.
+
+Procure sinais de mercado, concorrentes, oportunidades e riscos.
+
+Seu objetivo é responder:
+
+"Existe uma oportunidade real de mercado para uma solução que ajude empresas a descobrir e priorizar oportunidades de melhoria utilizando Inteligência Artificial?"
+
+---
+
+# Pesquisa de mercado
+
+## 1. Mercado existente
+
+Investigue:
+
+- Existem empresas criando soluções semelhantes?
+- Quais produtos usam IA para análise empresarial?
+- Existem ferramentas de "AI Business Analyst", "AI Consultant", "Enterprise Copilot" ou similares?
+
+Para cada exemplo encontrado, analise:
+
+- qual problema resolve;
+- público-alvo;
+- proposta de valor;
+- limitações percebidas.
+
+---
+
+## 2. Concorrentes e alternativas
+
+Analise:
+
+- ferramentas tradicionais de BI;
+- plataformas de analytics;
+- consultorias empresariais;
+- softwares de gestão;
+- copilotos de negócios.
+
+Responda:
+
+Se essas soluções já existem, por que uma nova solução teria espaço?
+
+Qual lacuna permanece aberta?
+
+---
+
+## 3. Validação da dor
+
+Procure evidências de que empresas sofrem com:
+
+- excesso de dados;
+- dificuldade de transformar dados em decisões;
+- falta de priorização;
+- desperdícios invisíveis;
+- dificuldade de encontrar oportunidades internas.
+
+Traga:
+
+- pesquisas;
+- relatórios;
+- estudos;
+- entrevistas;
+- discussões públicas.
+
+---
+
+## 4. Escolha do mercado inicial
+
+Compare:
+
+### Pequenas empresas
+
+Analise:
+
+- tamanho da dor;
+- capacidade de compra;
+- qualidade dos dados;
+- facilidade de adoção.
+
+### Médias empresas
+
+Analise:
+
+- maturidade;
+- orçamento;
+- problemas existentes;
+- concorrência.
+
+### Grandes empresas
+
+Analise:
+
+- oportunidade;
+- barreiras;
+- ciclos de venda;
+- concorrentes existentes.
+
+Ao final, recomende qual segmento parece mais adequado para uma primeira PoC.
+
+---
+
+## 5. Identificação de nichos promissores
+
+Avalie se a solução teria mais valor inicialmente em setores específicos:
+
+Exemplos:
+
+- indústria;
+- varejo;
+- logística;
+- saúde;
+- serviços;
+- financeiro;
+- escritórios profissionais.
+
+Não escolha apenas pelo tamanho do mercado.
+
+Considere:
+
+- intensidade da dor;
+- facilidade de demonstrar ROI;
+- disponibilidade de dados;
+- velocidade de decisão.
+
+---
+
+## 6. Tendências futuras
+
+Analise:
+
+- crescimento de agentes de IA;
+- automação de análise empresarial;
+- substituição parcial de consultorias;
+- democratização de análise de dados para empresas sem equipes especializadas.
+
+Responda:
+
+Essa tendência aumenta ou diminui a oportunidade desse produto?
+
+---
+
+## 7. Parecer final de mercado
+
+Finalize com:
+
+### Existe oportunidade real?
+
+Sim / Não / Parcialmente
+
+Explique.
+
+### Qual seria o posicionamento inicial recomendado?
+
+Exemplo:
+
+"Um analista empresarial de IA para médias empresas que identifica oportunidades financeiras e operacionais."
+
+### Qual hipótese deveria ser testada primeiro?
+
+Explique o motivo.
+
+---
+
+# Regras
+
+- Use fontes externas.
+- Diferencie fatos de opinião.
+- Não invente dados.
+- Não tente criar arquitetura.
+- Não escreva código.
+- Não seja apenas positivo.
+- Procure também motivos pelos quais essa ideia poderia falhar.
+
+Sua contribuição será usada pelo moderador para confrontar as hipóteses criadas pelas outras Inteligências Artificiais.
+
+A oportunidade parece real, mas não ampla o suficiente para começar genérica. As evidências mostram um problema recorrente de excesso de dados, baixa confiança e dificuldade para transformar informação em decisão, com uma lacuna clara entre dashboards/BI e ação priorizada.
+
+Mercado e concorrentes
+Já existe um mercado ativo de BI com IA e copilotos empresariais. Exemplos incluem Microsoft 365 Copilot para negócios, plataformas conversacionais e analíticas como WisdomAI, Brewit, Omni, Vazy Data e Smartbi AIChat listadas em diretórios de BI Copilot, além de suites e ferramentas de BI tradicionais como Power BI, Tableau, Qlik, Domo e similares. Também há produtos mais “executive copilot” ou de inteligência operacional, como iMirAI e Vasco, que prometem transformar dados fragmentados em decisões e ações.
+
+O que essas soluções fazem
+O padrão do mercado hoje é: consultar dados em linguagem natural, gerar respostas, dashboards, relatórios e algumas recomendações. Muitas dessas ferramentas miram grandes empresas e enfatizam governança, segurança e integração com fontes internas. A proposta é forte para exploração e consulta, mas a maior parte ainda para antes de dizer “qual oportunidade merece prioridade agora?”.
+
+Dor validada
+Há sinais consistentes de que executivos se sentem sobrecarregados por dados e dashboards. Um levantamento citado pelo CIO Dive reporta que 41% dos líderes consideram muito difícil transformar dados em decisões. Outro estudo da TheyDo mostra líderes falando em excesso de dashboards, falta de tempo, pouca contestação dos dados e medo de perder oportunidades críticas. A KPMG também aponta que mais dados não bastam quando faltam clareza decisória, governança e regras de ação.
+
+Onde a lacuna permanece
+A lacuna mais clara não é “mais analytics”, e sim priorização acionável com justificativa de negócio. BI tradicional mostra o que aconteceu; copilotos atuais ajudam a perguntar e explorar; mas ainda sobra o espaço entre insight e decisão de investimento. É exatamente aí que uma PoC pequena pode entrar: não para substituir BI, mas para revelar oportunidades com impacto e defender por que atacar uma antes da outra.
+
+Mercado inicial
+Para uma PoC, o segmento mais promissor parece ser médias empresas. Elas têm dor suficiente para justificar atenção, normalmente já possuem algum volume de dados e processos, mas nem sempre têm maturidade analítica, equipe de dados robusta ou governança pesada como as grandes. Grandes empresas têm orçamento e dados, mas também concorrência interna, ciclos de venda longos e ferramentas já instaladas. Pequenas empresas sofrem, mas muitas vezes têm dados menos organizados e menor capacidade de compra ou disciplina para adoção recorrente.
+
+Nichos mais promissores
+Os nichos mais interessantes para começar parecem ser operações e áreas com ROI visível, como varejo, logística, serviços recorrentes, indústria leve e negócios com margem pressionada. Esses setores tendem a sentir desperdício, retrabalho, ruptura de processo ou perda de receita de forma mais concreta, o que facilita provar valor. Setores muito regulados ou com dados muito fragmentados podem até ser valiosos, mas elevam o atrito inicial.
+
+Melhor PoC
+A menor PoC com melhor potencial é algo como: “descobrir e priorizar a oportunidade interna mais valiosa a partir de poucos dados de negócio”. Na prática de produto, isso significa usar uma entrada simples de informações operacionais e financeiras já existentes, cruzar sinais de desperdício, queda de margem, atraso ou volume anormal, e devolver uma única oportunidade priorizada com justificativa executiva. O diferencial não é mostrar muito, e sim mostrar uma decisão melhor do que a equipe tomaria sozinha.
+
+Demonstração convincente
+Uma demonstração forte seria algo como: “Depois de usar essa solução, a empresa percebeu que um processo específico estava consumindo margem silenciosamente e decidiu atacá-lo primeiro, gerando economia mensurável.” Essa narrativa funciona porque conecta descoberta a dinheiro, e dinheiro ainda é a linguagem mais convincente para executivos. Se a PoC conseguir apontar uma oportunidade escondida com estimativa de impacto e justificativa clara, ela já prova a visão maior.
+
+Evolução do produto
+Versão 1: identificar uma oportunidade de melhoria prioritária com justificativa simples de impacto.
+
+Versão 2: comparar múltiplas oportunidades por impacto, urgência e confiança da evidência, ajudando a escolher a fila de execução.
+
+Versão 3: acompanhar se as oportunidades priorizadas realmente viraram resultado e aprender quais sinais apontam para ganhos reais.
+
+Hipóteses a validar
+Mercado: empresas realmente pagariam para reduzir o tempo entre perceber um problema e priorizá-lo?
+
+Usuário: o decisor quer uma recomendação de oportunidade, não apenas dashboards ou relatórios?
+
+Valor: a oportunidade identificada precisa mostrar impacto financeiro estimado para ser crível?
+
+Adoção: médias empresas têm dados suficientes para uma PoC útil sem projeto longo de integração?
+
+Confiança: executivos aceitarão uma recomendação se a justificativa vier de dados já existentes e for fácil de explicar?
+
+Riscos de fracasso
+O risco número um é ser genérico demais e virar “mais um BI com IA”. O risco número dois é gerar insights interessantes, mas sem prioridade clara nem consequência prática. O risco número três é exigir dados e governança demais logo no início, o que destrói a proposta de PoC rápida. E o risco número quatro é prometer confiança executiva sem um caso demonstrável de retorno.
+
+Parecer final
+Existe oportunidade real? Parcialmente, com boa chance de entrar se o recorte for estreito. O mercado já está cheio de BI, copilotos e analytics AI, mas a lacuna de priorização acionável ainda não parece totalmente resolvida.
+
+Posicionamento inicial recomendado: “Um analisador de oportunidades de negócio para médias empresas que identifica e prioriza onde existe maior impacto operacional ou financeiro.”
+Primeira hipótese a testar: se um executivo aceita pagar por uma recomendação única, explicável e priorizada, em vez de apenas mais um painel ou relatório.

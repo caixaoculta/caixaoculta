@@ -1,0 +1,617 @@
+blueprint final
+
+# BRAIN — BLUEPRINT · CAIXA OCULTO (PROJETO COMPLETO)
+## Arquitetura fechada (Rodadas 1–7, consenso entre Claude/GPT/Gemini/DeepSeek, com revisão cruzada) · Meta: PoC completa, em ondas de execução
+
+> **v2** — incorpora a rodada de revisão cruzada sobre a v1: reforço nas
+> travas de UX (T22), validação pós-síntese (T18b), versionamento explícito
+> do contrato `Finding`, e um conjunto de acréscimos de baixo custo em
+> auditoria/rastreabilidade. Nenhuma mudança de direção de arquitetura —
+> só densidade de proteção, concentrada nos pontos mais frágeis dado que
+> não haverá fase de teste isolado antes do primeiro cliente real.
+
+---
+
+## QUEM É O FUNDADOR
+
+Cliente/fundador do projeto. Não é desenvolvedor especializado em infraestrutura.
+Vai construir sozinho ou com ajuda mínima, usando ferramentas de IA de código
+(Claude Code, Cursor, GPT). Decisão já tomada: **não haverá fase isolada de
+teste com dado real antes do lançamento** — a validação com dado sujo real
+acontece direto com o primeiro cliente pagante, não em ambiente controlado
+antes. Isso eleva a importância de todas as travas de segurança e confiança
+descritas neste documento — elas são a rede de proteção que substitui o teste
+isolado que não vai acontecer.
+
+**Como trabalhar com ele — leia antes de qualquer resposta:**
+- Não precisa de motivador nem validação de ideia — a arquitetura já está
+  fechada e testada em quatro IAs diferentes, com uma rodada de revisão
+  cruzada em cima da primeira versão. Execute.
+- Prefere explicação direta e prática, sem jargão desnecessário.
+- Decisões de produto (limiares numéricos, texto de prompt) ficam para o
+  fundador decidir durante a construção — não são bloqueio de arquitetura.
+
+---
+
+## OBJETIVO
+
+Ferramenta que recebe duas planilhas de uma empresa (estoque atual + vendas
+históricas) e devolve uma **descoberta executiva** em texto: ranking de
+capital parado em estoque de baixo giro, por categoria/item, com valor em
+R$, cálculo auditável por trás de cada número, e ação recomendada específica
+(liquidar, renegociar, ajustar compra). Não é dashboard — é resposta única,
+pronta para decisão, para o dono ou diretor operacional de uma empresa média
+que tem autoridade direta sobre a ação recomendada.
+
+Este documento é o **mapa completo da arquitetura** (Rodadas 1–7, fechadas
+com consenso entre quatro IAs consultadas, incluindo uma rodada de revisão
+cruzada sobre a primeira versão deste blueprint). Ter o mapa inteiro não
+obriga a construir tudo de uma vez — a ordem real de execução está
+organizada em **ondas** (ver seção abaixo), porque o produto entrega valor
+real e validável já na Onda 1, com um único domínio.
+
+---
+
+## RESSALVAS OPERACIONAIS — RISCOS AO CONSTRUIR COM IA DE CÓDIGO
+
+Fluxo de trabalho esperado: IA de código (Claude Code/Cursor/GPT) gera o
+código, sempre contra este blueprint. Riscos já identificados nas rodadas de
+arquitetura que precisam ser vigiados durante a construção:
+
+- **Nunca deixar a camada de síntese (IA de linguagem natural) decidir
+  prioridade ou alterar número.** O princípio arquitetural central do
+  projeto é separar cálculo (determinístico) de comunicação (IA generativa).
+  A IA de síntese só recebe o array de `Finding` já calculado — nunca a
+  planilha bruta. **Novo na v2:** proibir no prompt não é garantia — LLM
+  erra número mesmo instruído a não errar. Os valores críticos (R$, ranking,
+  ação recomendada) devem ser renderizados por **template fixo** (Jinja2),
+  não pela IA; a IA escreve só o parágrafo de contexto ao redor dos números
+  já prontos. Ver T18/T18b.
+- **Risco de fallback silencioso para SQLite.** Ferramentas de código têm
+  tendência a trocar o banco para SQLite "pra fazer rodar rápido" quando não
+  encontram a `DATABASE_URL` configurada. A decisão fechada é PostgreSQL
+  desde o primeiro dia — checar sempre antes de aceitar qualquer alteração
+  em configuração de banco.
+- **Risco de misturar lógica de negócio dentro do DataFrame/Polars.** O
+  DataFrame deve "morrer cedo" — ser convertido em objetos de domínio puros
+  (ex: `StockItem`) antes de qualquer regra de cálculo rodar em cima dele.
+- **Nunca pular a trava de confiança no mapeamento de colunas.** Campo
+  obrigatório sem confiança suficiente **trava o processo e pede mapeamento
+  manual** — não segue com suposição silenciosa. **Novo na v2:** essa tela
+  de mapeamento manual (T22) não pode ser campo de texto livre — é o ponto
+  onde um usuário não-técnico abandona a PoC por não saber o que digitar.
+  Ver T22 revisado abaixo.
+- **Risco de timeout em processamento síncrono.** Hospedagem básica (Render)
+  tem limite de tempo por requisição HTTP. Polars processa rápido, mas a
+  chamada de IA de síntese soma latência. **Novo na v2:** T26 passa a
+  limitar também número de linhas, não só tamanho do arquivo em MB.
+- **Risco de dado monetário sujo quebrar tipagem do Polars.** Valores como
+  "R$ 1.500,50" ou "- R$ 1.500" viram string em vez de número e quebram o
+  motor. **Novo na v2:** função utilitária de sanitização antes da
+  validação de schema. Ver T06.
+- **Nunca aceitar resumo em bullets como prova de mudança.** Qualquer
+  alteração em schema, modelo de dados ou motor de cálculo só é aceita
+  depois de ver o arquivo/diff completo, não a lista de bullets que a
+  ferramenta de código devolve como resumo.
+
+---
+
+## STACK (fechado — Rodada 6, consenso entre GPT/Gemini/Perplexity/DeepSeek)
+
+- **Backend:** Python 3.12+ / FastAPI
+- **Leitura/normalização de planilhas:** Polars (engine `fastexcel`/`calamine`),
+  com fallback para `openpyxl` em arquivos problemáticos
+- **Matching de coluna por nome:** RapidFuzz (similaridade de string) +
+  dicionário de sinônimos curado
+- **Validação de schema:** Pydantic
+- **Banco de dados:** PostgreSQL desde o primeiro dia (JSONB para evidência/
+  `mathematicalProof` dentro de cada finding) — não usar SQLite nem
+  temporariamente
+- **Camada de IA (síntese):** modelo econômico de linguagem natural (ex.
+  família "mini" da OpenAI) — **confirmar nome exato do modelo disponível
+  no catálogo atual no momento de codar**, nomenclatura muda com frequência
+- **Frontend:** Jinja2 (templates do FastAPI) + HTMX + Tailwind CSS — sem
+  React/Vue, sem build step. **Novo na v2:** Jinja2 também é responsável
+  por renderizar os números críticos da descoberta executiva (não só a
+  IA) — ver T18.
+- **Deploy:** Render.com (deploy automático via Git push, Postgres
+  gerenciado); Railway como alternativa se priorizar velocidade de setup
+  sobre previsibilidade de custo
+
+---
+
+## ESCOPO — ARQUITETURA COMPLETA (nada fica de fora do mapa)
+
+- Camada de entrada: upload de planilha, normalização com heurística por
+  nome + tipo de dado, fallback assistido por LLM com confirmação humana
+- Motor de análise determinístico: giro por item, capital parado, ranking
+  por impacto financeiro e prioridade, 100% auditável
+- Contrato `Finding` versionado — estrutura de saída padronizada, comum a
+  qualquer domínio presente ou futuro
+- Camada de síntese: tradução do resultado calculado em texto executivo,
+  isolada do motor de cálculo, nunca decide prioridade nem escreve número
+  crítico diretamente — validada por template fixo
+- Tratamento do risco de item estratégico guardado de propósito: exclusão
+  simples pelo usuário (com motivo opcional) + disclaimer explícito na saída
+- Armazenamento: `analysis_run` (evento, com metadados do arquivo de origem)
+  + `findings` (array de descobertas, com contrato versionado) + log de
+  mapeamento de coluna (incluindo rastro de fallback LLM), com
+  versionamento de motor e schema desde o início
+- Modularidade: cada domínio (Estoque hoje; Contratos, Inadimplência depois)
+  é um módulo isolado, só compartilha o contrato `Finding` com os demais
+- Frontend mínimo: tela de upload, tela de mapeamento manual por seleção
+  (não texto livre), tela de resultado
+- Deploy direto para o primeiro cliente real
+
+## FORA DESTE DOCUMENTO
+
+- Fase de teste isolado com dado sujo real antes do lançamento — decisão
+  do fundador: pular, validar direto com o primeiro cliente real
+- Go-to-market/venda — pauta de negócio, documento próprio
+- Board Virtual de Diretores IA em detalhe de produto (RH/Comercial como
+  módulos qualitativos) — visão de longo prazo registrada, não arquitetura
+  desta PoC
+- Modelagem de `Evidence` como entidade separada de `Finding` — avaliado e
+  rejeitado nesta rodada; ver "Decisões mantidas" ao final
+
+---
+
+## ONDAS DE EXECUÇÃO
+
+| Onda | Conteúdo | Quando |
+|---|---|---|
+| **Onda 1 — MVP Estoque** | Normalização + motor determinístico + tratamento de item estratégico + síntese IA validada + persistência + frontend mínimo + deploy | Primeira entrega — vai direto para o primeiro cliente real, sem fase de teste isolado |
+| **Onda 2 — Expansão de domínios** | 1–2 domínios novos (ex: contratos, inadimplência) usando o mesmo contrato `Finding`; conexão recorrente; comparação de análises no tempo | Depois que a Onda 1 validar com cliente real |
+| **Onda 3 — Síntese entre domínios** | Camada de síntese ponderando descobertas de múltiplos domínios entre si | Depois que houver mais de um domínio validado |
+
+---
+
+## MODELO DE DADOS
+
+### `analysis_runs` (evento de execução — versionado desde o início)
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| id | UUID | PK |
+| company_id | UUID | identificador interno estável — mesmo com um cliente só na V1 |
+| company_reference | VARCHAR | nome legível da empresa/cliente |
+| domain | VARCHAR | 'inventory' hoje; 'contracts'/'receivables' na V2 |
+| engine_version | VARCHAR | versão do motor de cálculo |
+| schema_version | VARCHAR | versão do schema do **dado de entrada** normalizado |
+| status | VARCHAR | 'processing' / 'completed' / 'failed' / 'pending_manual_mapping' |
+| source_file_inventory | VARCHAR | nome do arquivo de estoque recebido |
+| source_file_sales | VARCHAR | nome do arquivo de vendas recebido |
+| file_hash | VARCHAR | hash dos arquivos — auditoria sem precisar guardar o arquivo inteiro |
+| uploaded_at | TIMESTAMP | |
+| executed_at | TIMESTAMP | |
+| total_financial_impact | NUMERIC | soma dos findings da execução |
+| estimated_recoverable_value | NUMERIC | métrica de resumo usada na descoberta executiva e em venda |
+
+### `findings` (cada descoberta — contrato comum a qualquer domínio, agora versionado)
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| id | UUID | PK |
+| analysis_run_id | UUID | FK → analysis_runs.id |
+| finding_contract_version | VARCHAR | **novo na v2** — versiona a estrutura de saída do `Finding`, separado do `schema_version` do dado de entrada. Evita ambiguidade quando o contrato evoluir com o segundo domínio |
+| entity_identifier | VARCHAR | SKU cru da planilha — string estável e disciplinada, não entidade relacional própria na V1 |
+| entity_name | VARCHAR | nome legível do item/categoria |
+| category | VARCHAR | ex: 'high_value_low_turnover' |
+| financial_impact | NUMERIC | valor em R$ |
+| impact_metric | VARCHAR | ex: 'capital_imobilizado' |
+| priority_score | NUMERIC | **novo na v2** — calculado pelo motor, nunca pela IA; desempata itens com mesmo impacto financeiro/confiança mas urgência diferente (ex: dias sem movimento) |
+| recommended_action | VARCHAR | 'liquidar' / 'renegociar' / 'pausar_reposicao' |
+| action_details | VARCHAR | texto curto de apoio à ação |
+| mathematical_proof | JSONB | contrato interno fixo: `turnover`, `stockValue`, `daysWithoutMovement`, `lastMovement`, `formula` — mesmo shape em qualquer domínio que reusar o `Finding` |
+| confidence | NUMERIC | confiança da descoberta |
+| excluded_by_user | BOOLEAN | default FALSE |
+| excluded_reason | VARCHAR | **novo na v2** — opcional; ex: 'item_estrategico', 'contrato_minimo', 'reposicao_sazonal', 'outro'. Não é workflow, é aprendizado de padrão futuro |
+
+### `column_mapping_log` (rastreabilidade da normalização)
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| id | UUID | PK |
+| analysis_run_id | UUID | FK → analysis_runs.id |
+| source_column | VARCHAR | nome da coluna como veio na planilha |
+| target_field | VARCHAR | campo do schema esperado |
+| confidence_score | NUMERIC | 0–1 |
+| mapping_strategy | VARCHAR | 'name_heuristic' / 'type_heuristic' / 'llm_assisted' |
+| required_human_review | BOOLEAN | true se ficou entre a faixa intermediária de confiança |
+| llm_model | VARCHAR | **novo na v2** — preenchido só quando mapping_strategy = 'llm_assisted' |
+| human_confirmed | BOOLEAN | **novo na v2** — se o usuário confirmou/alterou a sugestão manualmente |
+
+---
+
+## DDL — PostgreSQL
+
+```sql
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+CREATE TABLE analysis_runs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    company_id UUID NOT NULL DEFAULT uuid_generate_v4(),
+    company_reference VARCHAR(150) NOT NULL,
+    domain VARCHAR(40) NOT NULL DEFAULT 'inventory',
+    engine_version VARCHAR(20) NOT NULL,
+    schema_version VARCHAR(20) NOT NULL,
+    status VARCHAR(30) NOT NULL DEFAULT 'processing'
+        CHECK (status IN ('processing','completed','failed','pending_manual_mapping')),
+    source_file_inventory VARCHAR(255),
+    source_file_sales VARCHAR(255),
+    file_hash VARCHAR(64),
+    uploaded_at TIMESTAMP NOT NULL DEFAULT now(),
+    executed_at TIMESTAMP,
+    total_financial_impact NUMERIC(14,2),
+    estimated_recoverable_value NUMERIC(14,2)
+);
+
+CREATE TABLE findings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    analysis_run_id UUID NOT NULL REFERENCES analysis_runs(id),
+    finding_contract_version VARCHAR(20) NOT NULL,
+    entity_identifier VARCHAR(100) NOT NULL,
+    entity_name VARCHAR(200),
+    category VARCHAR(60) NOT NULL,
+    financial_impact NUMERIC(14,2) NOT NULL,
+    impact_metric VARCHAR(60) NOT NULL,
+    priority_score NUMERIC(6,4),
+    recommended_action VARCHAR(60) NOT NULL,
+    action_details VARCHAR(300),
+    mathematical_proof JSONB NOT NULL,
+    confidence NUMERIC(4,3),
+    excluded_by_user BOOLEAN NOT NULL DEFAULT FALSE,
+    excluded_reason VARCHAR(60)
+);
+CREATE INDEX idx_findings_run ON findings (analysis_run_id);
+CREATE INDEX idx_findings_entity ON findings (entity_identifier);
+
+CREATE TABLE column_mapping_log (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    analysis_run_id UUID NOT NULL REFERENCES analysis_runs(id),
+    source_column VARCHAR(150) NOT NULL,
+    target_field VARCHAR(80) NOT NULL,
+    confidence_score NUMERIC(4,3) NOT NULL,
+    mapping_strategy VARCHAR(30) NOT NULL
+        CHECK (mapping_strategy IN ('name_heuristic','type_heuristic','llm_assisted')),
+    required_human_review BOOLEAN NOT NULL DEFAULT FALSE,
+    llm_model VARCHAR(60),
+    human_confirmed BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE INDEX idx_mapping_run ON column_mapping_log (analysis_run_id);
+```
+
+---
+
+## SEGURANÇA — PENDÊNCIA DE ESCOPO
+
+Autenticação não foi discutida em nenhuma rodada de arquitetura — o piloto
+com o primeiro cliente pode rodar com identificação simples
+(`company_id`/`company_reference`, sem login complexo). **Decidir modelo de
+autenticação antes de atender o segundo cliente real**, não antes disso.
+Não bloqueia T01–T27 (Onda 1), bloqueia a entrada de um segundo cliente
+pagante simultâneo.
+
+---
+
+## PLANO DE ATAQUE — FORMATO CHK
+
+### FASE 1 — BANCO DE DADOS [Onda 1]
+
+```
+T01 | Modelar banco de dados completo
+     Rodar o DDL acima. Criar models Pydantic/SQLModel de AnalysisRun,
+     Finding, ColumnMappingLog
+     Status: pendente
+     Entregável: models.py + DDL aplicado no Postgres (Render ou local)
+
+T02 | Configurar conexão de banco
+     DATABASE_URL apontando para PostgreSQL — nunca fallback para SQLite
+     Status: pendente
+     Pré-requisito de: T19
+```
+
+### FASE 2 — NORMALIZAÇÃO E INGESTÃO [Onda 1]
+
+```
+T03 | Endpoint de upload de planilhas
+     Recebe estoque atual + vendas históricas (CSV/XLS) via FastAPI.
+     Grava source_file_inventory, source_file_sales e file_hash em
+     analysis_runs assim que o upload chega
+     Status: pendente
+     Entregável: POST /analyze (recebe arquivos, retorna analysis_run_id)
+
+T04 | Leitura tolerante com Polars
+     Leitura de CSV/XLS com fallback para openpyxl em caso de falha
+     Status: pendente
+     Pré-requisito de: T05
+
+T05 | Heurística de mapeamento por nome de coluna
+     Dicionário de sinônimos + RapidFuzz para casar nomes de coluna
+     ambíguos ("Qtd." → "quantidade")
+     Status: pendente
+
+T06 | Heurística por tipo/formato de dado + sanitização monetária
+     Validação cruzada de tipo. Antes da validação de schema, aplicar
+     sanitize_currency_to_float() (regex) em colunas de valor/custo para
+     tratar formatos como "R$ 1.500,50" ou "- R$ 1.500" antes que o Polars
+     categorize a coluna inteira como string
+     Status: pendente
+
+T07 | Score de confiança consolidado + log de mapeamento
+     Grava cada coluna mapeada em column_mapping_log com confidence_score,
+     mapping_strategy, e (quando aplicável) llm_model/human_confirmed
+     Status: pendente
+     Pré-requisito de: T08
+
+T08 | Regra de trava por criticidade do campo
+     Campo obrigatório (SKU, quantidade, custo, última movimentação,
+     histórico de vendas) com confiança insuficiente → trava o processo,
+     status = 'pending_manual_mapping', pede mapeamento manual (T22)
+     Campo opcional sem confiança suficiente → segue e avisa
+     Status: pendente
+
+T08b | Fallback assistido por LLM
+     Só acionado quando heurísticas (T05/T06) não atingem confiança
+     mínima. LLM sugere mapeamento; usuário sempre confirma antes do
+     cálculo rodar. Grava llm_model e human_confirmed em
+     column_mapping_log
+     Status: pendente
+```
+
+### FASE 3 — MOTOR DETERMINÍSTICO [Onda 1]
+
+```
+T09 | Converter DataFrame em objetos de domínio
+     Transformar dados normalizados em objetos Python puros (ex:
+     StockItem) — DataFrame não deve sobreviver além da ingestão
+     Status: pendente
+
+T10 | Cálculo de giro por item
+     giro = vendas / estoque_médio
+     Status: pendente
+     Pré-requisito de: T11
+
+T11 | Identificação de baixo giro + alto valor imobilizado
+     Limiar exato de "giro baixo" é decisão de produto — ver Dívida
+     Técnica item 1
+     Status: pendente
+
+T12 | Agrupamento por categoria, ranking por impacto financeiro e
+     cálculo de priority_score
+     priority_score combina impacto financeiro e urgência (ex: dias sem
+     movimento) — desempata itens com financial_impact/confidence iguais
+     mas urgência diferente
+     Status: pendente
+
+T13 | Geração do objeto Finding
+     Empacota cada descoberta no contrato Finding (com
+     finding_contract_version preenchido), mathematicalProof no shape
+     fixo (turnover, stockValue, daysWithoutMovement, lastMovement,
+     formula) e priority_score já calculado
+     Status: pendente
+     Entregável: domains/inventory/calculator.py (sem nenhuma chamada de IA)
+```
+
+### FASE 4 — TRATAMENTO DO RISCO DE ITEM ESTRATÉGICO [Onda 1]
+
+```
+T14 | Campo de exclusão de item
+     Usuário pode marcar um finding como "não considerar", com motivo
+     opcional (excluded_reason) — recalcula o total_financial_impact em
+     tempo real, sem exigir persistência complexa
+     Status: pendente
+
+T15 | Disclaimer padrão na saída
+     Texto fixo avisando que a análise considera apenas dado quantitativo
+     de giro e valor imobilizado, não contexto estratégico do negócio
+     Status: pendente
+```
+
+### FASE 5 — CAMADA DE SÍNTESE (IA) [Onda 1]
+
+```
+T16 | Isolamento da chamada de IA
+     Função pura generate_executive_summary(findings) — recebe SOMENTE o
+     array de Finding já calculado, nunca a planilha bruta
+     Status: pendente
+     Entregável: synthesis/executive_summary.py
+
+T17 | Prompt de tradução com restrição explícita
+     Instrução proibindo a IA de alterar valores em R$, reordenar o
+     ranking ou sugerir ação diferente da já calculada em
+     recommended_action
+     Status: pendente
+
+T18 | Geração da descoberta executiva com números via template fixo
+     Os valores críticos (R$, ranking, ação recomendada, top 3) são
+     renderizados por template Jinja2 determinístico, não escritos pela
+     IA. A IA gera apenas o parágrafo de contexto/introdução ao redor
+     desses números já prontos
+     Status: pendente
+     Pré-requisito de: T23
+
+T18b | Validador pós-síntese
+     Parseia o texto gerado pela IA (o parágrafo de contexto), extrai
+     qualquer valor/SKU eventualmente mencionado nele, e confere contra
+     o array de Finding. Se divergir, descarta o parágrafo e usa uma
+     versão padrão neutra. Rede de proteção barata (validação por regex)
+     que substitui o teste isolado que não vai existir
+     Status: pendente
+```
+
+### FASE 6 — PERSISTÊNCIA [Onda 1]
+
+```
+T19 | Persistir analysis_run + findings + column_mapping_log
+     Status: pendente
+
+T20 | Endpoint para reabrir análise anterior
+     GET /analysis/{id} — retorna o resultado já calculado, sem reprocessar
+     Status: pendente
+```
+
+### FASE 7 — FRONTEND MÍNIMO [Onda 1]
+
+```
+T21 | Tela de upload
+     Jinja2 + HTMX + Tailwind — formulário simples de duas planilhas
+     Status: pendente
+
+T22 | Tela de mapeamento manual (seleção, não texto livre)
+     Exibida somente quando T08 travar por campo obrigatório sem
+     confiança. Para cada campo obrigatório, um <select> com as melhores
+     sugestões da heurística mais a opção "nenhuma destas", exibindo o
+     nome original da coluna do cliente ao lado. Zero digitação exigida
+     do usuário
+     Status: pendente
+
+T23 | Tela de resultado
+     Descoberta executiva (T18, validada por T18b) + ranking por
+     priority_score + gaveta técnica com o cálculo por trás de cada
+     finding (mathematicalProof)
+     Status: pendente
+
+T24 | Direção visual mínima
+     Paleta e tipografia — precisa parecer produto sério para um
+     executivo, não protótipo interno
+     Status: pendente
+```
+
+### FASE 8 — DEPLOY E ENTREGA AO PRIMEIRO CLIENTE [Onda 1]
+
+```
+T25 | Deploy no Render
+     Backend + PostgreSQL gerenciado, deploy automático via Git push
+     Status: pendente
+
+T26 | Limite de tamanho e de linhas no upload
+     Limitar arquivo (ex: 5MB) E número de linhas (ex: 2.000–3.000 itens)
+     para garantir que o processamento síncrono (normalização + cálculo +
+     síntese) caiba dentro do timeout de requisição do plano básico do
+     Render, sem precisar de fila assíncrona na V1
+     Status: pendente
+
+T27 | Entrega direta ao primeiro cliente real
+     Sem fase de teste isolado — decisão já registrada do fundador
+     Status: pendente
+     Pré-requisito: T01–T26 concluídos (Onda 1 completa)
+```
+
+### FASE 9 — EXPANSÃO DE DOMÍNIOS [Onda 2]
+
+```
+T28 | Formalizar contrato mínimo de módulo de domínio em código
+     Interface DomainAnalyzer (domain_name(), domain_version(),
+     required_columns, parse_and_validate, calculate, get_confidence) —
+     Estoque passa a implementá-la explicitamente
+     Status: pendente
+
+T29 | Construir segundo domínio
+     Ex: contratos com reajuste não aplicado, ou inadimplência de clientes
+     — reusa o contrato Finding (checando finding_contract_version), motor
+     de cálculo isolado, sem compartilhar lógica com o módulo de Estoque
+     Status: pendente
+
+T30 | Conexão recorrente
+     Sai do modelo de upload pontual — permite reexecução programada
+     Status: pendente
+
+T31 | Comparação de análises no tempo
+     Usa entity_identifier como chave estável para buscar histórico do
+     mesmo item/entidade entre análises diferentes
+     Status: pendente
+```
+
+### FASE 10 — SÍNTESE ENTRE DOMÍNIOS [Onda 3]
+
+```
+T32 | Camada de síntese multi-domínio
+     Pondera e prioriza findings vindos de módulos diferentes entre si —
+     a síntese só enxerga arrays de Finding, nunca a lógica interna de
+     cada domínio
+     Status: pendente
+
+T33 | Board Virtual de Diretores IA
+     Versão literal da visão de longo prazo — alerta já registrado:
+     domínios qualitativos (RH, Comercial) não são "mais um módulo igual
+     ao de estoque", tratar com cautela antes de replicar o mesmo padrão
+     Status: pendente
+```
+
+### FASE 11 — CONSOLIDAÇÃO FINAL
+
+```
+T34 | Auditoria de dívidas técnicas
+     Revisar todos os valores "a decidir" (ver seção abaixo) com o dado
+     real acumulado da Onda 1 e 2
+     Status: pendente
+
+T35 | Documentação de arquitetura final
+     Consolidar este blueprint com o que efetivamente foi construído
+     Status: pendente
+```
+
+---
+
+## DECISÕES MANTIDAS NA REVISÃO (avaliadas e rejeitadas nesta rodada)
+
+- **`Evidence` como entidade separada de `Finding`:** avaliado e rejeitado.
+  `mathematicalProof` com shape fixo dentro do `Finding` cumpre o mesmo
+  papel sem antecipar modelagem relacional que a V1 não precisa. Reabrir
+  só se a V3 (síntese entre domínios) exigir de fato.
+- **Remover a camada de síntese da Onda 1:** rejeitado. Contraria a decisão
+  mais antiga do projeto (Rodada 1) — sem tradução em linguagem natural, o
+  produto regride a "mais um relatório de giro" que já existe em qualquer
+  ERP. Mantida na Onda 1, agora com validação reforçada (T18/T18b).
+- **T27 como "erro de dependência":** não é erro — segue a mesma convenção
+  de "Pré-requisito de" usada em T02. Mantido como estava.
+
+---
+
+## DÍVIDA TÉCNICA CONHECIDA (decisões que ficam para durante a construção — não são bloqueio de arquitetura)
+
+1. **Limiar exato de "giro baixo"** (ex: giro < 0,5 ou < 1) — decisão de
+   produto/negócio. Calibrar com o resultado real do primeiro cliente (T34).
+2. **Texto exato do prompt de síntese (T17)** — ajuste iterativo natural.
+3. **Nome exato do modelo de IA de síntese** — confirmar no catálogo atual
+   no momento de codar T16.
+4. **Autenticação/multi-tenant** — decidir antes do segundo cliente pagante.
+5. **Fórmula exata do `priority_score`** — decisão de calibração, não de
+   arquitetura; combinar impacto financeiro e urgência, ajustar peso com
+   dado real.
+
+---
+
+## RESUMO — CONTAGEM DE TAREFAS
+
+| Fase de execução | Tarefas | Onda |
+|---|---|---|
+| 1 — Banco de dados | T01–T02 | 1 |
+| 2 — Normalização e ingestão | T03–T08b | 1 |
+| 3 — Motor determinístico | T09–T13 | 1 |
+| 4 — Risco de item estratégico | T14–T15 | 1 |
+| 5 — Camada de síntese (IA) | T16–T18b | 1 |
+| 6 — Persistência | T19–T20 | 1 |
+| 7 — Frontend mínimo | T21–T24 | 1 |
+| 8 — Deploy e entrega | T25–T27 | 1 |
+| 9 — Expansão de domínios | T28–T31 | 2 |
+| 10 — Síntese entre domínios | T32–T33 | 3 |
+| 11 — Consolidação final | T34–T35 | — |
+
+**Total: 37 tarefas (Onda 1 = 28 tarefas até o primeiro cliente real).**
+
+---
+
+## PRÓXIMA SESSÃO
+
+Carregar este documento num chat de construção (Claude Code ou similar).
+T01 e T02 não dependem de nada pendente — começar por aí. A Onda 1 inteira
+(T01–T27) é o caminho crítico até o primeiro cliente real; nada da Onda 2
+ou 3 deve começar antes disso.
+
+**Pontos de atenção real dentro da Onda 1**: T08 (trava de confiança), T22
+(mapeamento por seleção, não texto livre) e T18b (validador pós-síntese)
+são as três proteções que substituem a fase de teste isolado que não vai
+existir. Nenhuma das três é opcional.
+

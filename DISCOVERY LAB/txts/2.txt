@@ -1,0 +1,293 @@
+# AI Discovery Lab
+## Rodada 1 — Revisão após feedback do moderador
+
+Sua resposta anterior trouxe uma observação válida sobre a importância de não criar uma solução sem um problema real.
+
+Porém, houve um desalinhamento.
+
+O contexto do experimento já está definido:
+
+Estamos estudando uma solução de Inteligência Artificial capaz de analisar informações de uma empresa e descobrir oportunidades de melhoria.
+
+O objetivo desta rodada NÃO é questionar a existência do laboratório.
+
+O objetivo é descobrir qual problema empresarial essa solução deve resolver.
+
+Refaça sua análise considerando esse contexto.
+
+Responda novamente:
+
+1. Como você interpreta o problema que estamos tentando resolver?
+
+2. Qual problema empresarial realmente vale a pena resolver?
+
+3. Quem é o usuário ou cliente ideal?
+
+4. Qual é a maior dor desse usuário?
+
+5. Onde existe geração real de valor?
+
+6. Quais premissas ainda precisam ser questionadas?
+
+7. Quais riscos existem em construir a solução errada?
+
+8. Que perguntas precisam ser respondidas antes da próxima etapa?
+
+Regras:
+
+- Não discuta falta de contexto.
+- Não proponha arquitetura.
+- Não fale de tecnologia.
+- Foque no problema de negócio.
+- Questione as hipóteses.
+- Responda como especialista participando de um laboratório de descoberta de produto.
+
+Esta é uma revisão da Rodada 1.
+Depois dela, o moderador consolidará as visões antes de avançar para Ideação.
+
+Entendido. O contexto está claro: estamos diante de um motor de diagnóstico empresarial — uma ferramenta que varre dados internos para apontar onde a empresa pode melhorar.
+
+Agora, o desafio não é se isso é útil, mas qual melhoria específica deve ser priorizada. Não se pode resolver "todas as melhorias" ao mesmo tempo; isso geraria ruído, paralisia e desperdício. Vamos à minha análise revisada, agora focada em negócio puro, sem tecnologia.
+
+1. Como você interpreta o problema que estamos tentando resolver?
+
+Interpretamos que a empresa enfrenta um déficit crítico de objetividade na alocação de recursos. Ela gasta bilhões em operações, mas toma decisões de alocação (orçamento, pessoas, estoque, marketing) baseadas em sazonalidade histórica, política interna ou "feeling" da liderança, e não em evidências geradas pelos próprios dados operacionais. O problema não é a falta de dados — é a falta de um tradutor confiável que converta esse mar de registros em uma priorização clara e não-óbvia de onde intervir para maximizar o retorno sobre o capital empregado (ROIC).
+
+2. Qual problema empresarial realmente vale a pena resolver?
+
+O problema que realmente merece ser resolvido é a "Erosão Silenciosa da Margem Operacional" — especificamente, identificar e quantificar gargalos de throughput (teoria das restrições) que não são visíveis nos relatórios gerenciais padrão.
+
+Em vez de caçar ineficiências genéricas (ex: "reduzir custo de papel"), devemos atacar a desconexão entre a velocidade de geração de receita e a velocidade de consumo de caixa. Por exemplo: onde a empresa está mantendo estoque parado por excesso de previsão otimista, enquanto falta capital de giro para financiar pedidos de clientes com margem maior? Resolver esse ponto específico impacta diretamente o fluxo de caixa livre — a métrica que o mercado financeiro realmente precifica.
+
+3. Quem é o usuário ou cliente ideal?
+
+O cliente ideal (patrocinador) é o CFO ou o Head de Planejamento Estratégico, pois são os responsáveis finais pela eficiência do capital e pela entrega de resultados ao board.
+
+O usuário diário (operacional) é o Gerente de Operações ou Controller de Unidade de Negócio, que precisa justificar realocações de orçamento e mudanças de rota. Contudo, o verdadeiro "cliente" aqui é a alta liderança como um todo, pois o sistema entregará evidências que obrigarão diferentes diretorias (Vendas, Produção, RH) a sentarem na mesma mesa para realinhar prioridades.
+
+4. Qual é a maior dor desse usuário (CFO/Controller)?
+
+A maior dor é a "Síndrome do Dado Divergente": o Financeiro mostra um resultado, o Comercial mostra outro, e o Operacional mostra um terceiro. Cada área tem seu próprio dashboard. Na hora de decidir um corte ou investimento, o usuário gasta 70% do tempo reconciliando as fontes e apenas 30% decidindo. Além disso, ele sofre com o medo do viés de confirmação — ele sabe que suas decisões passadas podem estar erradas, mas não tem um "juiz imparcial" para apontar isso antes que o prejuízo apareça no balanço. Ele quer um arauto da verdade, não um validador de suas crenças.
+
+5. Onde existe geração real de valor?
+
+A geração real de valor está na capacidade de promover realocações cirúrgicas e rápidas, e não em cortes lineares (como "demitir 5% de todo mundo"). O valor surge quando a IA identifica, por exemplo, que:
+
+30% do custo de frete está concentrado em 5% dos SKUs que têm baixa rotatividade, e que realocar esse frete para SKUs de alto giro aumenta o faturamento líquido em 8% sem aumentar o custo total.
+
+A produtividade de uma equipe cai drasticamente nas 2 horas após reuniões intermináveis — sugerindo um reposicionamento do horário de entregas.
+
+Isso é valor porque não exige investimento novo; exige apenas coragem para parar de fazer o que não funciona. O ROI é medido em caixa liberado, não em promessas de crescimento futuro.
+
+6. Quais premissas ainda precisam ser questionadas?
+
+Premissa 1: "A empresa deseja transparência total." — E se a ineficiência for benéfica para algum departamento poderoso (ex: um gerente que infla previsões para garantir verba)? A solução pode ser boicotada internamente.
+
+Premissa 2: "Oportunidade de melhoria = redução de custo." — E se a maior oportunidade for aumentar custo em um setor específico para desbloquear receita em outro? Precisamos questionar se a métrica-alvo é margem absoluta ou retorno sobre o investimento incremental.
+
+Premissa 3: "Os dados históricos são um bom preditor do futuro." — Em mercados voláteis (pós-pandemia), a melhor oportunidade pode estar em abandonar a análise histórica e focar em dados de curto prazo (lead time de fornecedores, por exemplo).
+
+Premissa 4: "A solução deve apontar muitas oportunidades." — Menos é mais. Buscar 3 oportunidades de alto impacto é melhor que 50 micro-otimizações que consomem energia de implementação.
+
+7. Quais riscos existem em construir a solução errada?
+
+Construir a solução errada — ou seja, uma que apenas rankeie problemas óbvios (ex: "seu custo com luz está alto") — gera três riscos fatais:
+
+Risco de Descrédito Perpétuo: A primeira entrega sendo superficial faz com que a liderança categorize a ferramenta como "brinquedo de consultoria". Projetos futuros de dados morrem na praia.
+
+Risco de Paralisia Decisória: Ao gerar um relatório com 200 oportunidades não priorizadas por esforço/impacto, o usuário não age em nenhuma. A ferramenta vira apenas mais um PDF na gaveta.
+
+Risco de Efeito Colateral Indesejado: Se focarmos em produtividade individual (RH) sem olhar o sistema macro, corremos o risco de automatizar a demissão de pessoas erradas, gerando passivo trabalhista e desgaste cultural. A solução errada mexe em "política" sem lastro técnico para defender a decisão.
+
+8. Que perguntas precisam ser respondidas antes da próxima etapa?
+
+Antes de avançar para a ideação, exijo respostas concretas do patrocinador e das áreas-fim:
+
+Qual é a restrição dominante hoje? (É demanda? É capacidade produtiva? É capital de giro? É talento?) A solução só deve atacar a restrição #1; atacar a #2 sem resolver a #1 é inócuo.
+
+Qual o "ciclo de decisão" típico da empresa? (Semanal, mensal, trimestral?) A solução precisa se sincronizar com esse ritmo, sob pena de entregar insights fora do timing orçamentário.
+
+Qual o custo de implementar uma mudança apontada? (Ex: mudar um fornecedor leva 3 meses; mudar um turno leva 1 dia). Precisamos saber o lead time de ação para priorizar oportunidades de retorno rápido (quick wins).
+
+Quem será o "dono" oficial do processo de implementação? (Sem um chefe de operações ou diretor de supply chain designado para executar as recomendações, a solução vira um espectro).
+
+Qual o nível de granularidade dos dados disponíveis? (Temos dados por transação, por lote, ou apenas agregados por mês?) Isso define se podemos falar de "correlação causal" ou apenas de "tendência macro".
+
+Conclusão final — Qual problema realmente merece ser resolvido?
+
+O problema que realmente merece ser resolvido é a "Identificação e priorização de restrições operacionais que consomem caixa sem gerar retorno proporcional, utilizando a própria massa de dados da empresa como testemunha imparcial".
+
+Não se trata de "melhorar tudo", mas de dar ao CFO e ao COO uma lente de raio-X que aponte com precisão cirúrgica onde o dinheiro está preso e por que ele não está virando lucro. Se resolvermos isso, a ferramenta prova seu valor no primeiro trimestre. Se tentarmos resolver "oportunidades de melhoria" como um guarda-chuva genérico, condenamos o projeto à irrelevância. Foco na restrição, mensuração em caixa, e ação em tempo real — esse é o norte.
+
+Rodada 1 — Revisão
+1. Como interpreto o problema
+"Uma IA que analisa dados de uma empresa e descobre oportunidades de melhoria" não é um problema — é uma capacidade. O problema real por trás disso costuma ser: empresas têm dados (operacionais, financeiros, de processo, de atendimento) mas não conseguem transformá-los em decisões, porque falta tempo, expertise analítica ou uma leitura objetiva e não-enviesada da própria operação. A oportunidade não é "gerar insights" — insights genéricos são commodity. É reduzir a distância entre "temos dados" e "sabemos exatamente o que fazer amanhã de manhã".
+Isso importa porque muda o critério de sucesso: não é "a IA encontrou algo interessante", é "a IA encontrou algo que alguém realmente vai agir".
+2. Qual problema empresarial vale a pena resolver
+O problema com valor real não é "descobrir oportunidades" em abstrato — é a lacuna entre diagnóstico e decisão. A maioria das empresas (especialmente PMEs) já desconfia onde estão seus problemas (custo alto num setor, churn, retrabalho, gargalo de processo). O que falta não é descoberta pura, é:
+
+priorização objetiva (qual dessas 10 dores vale mais a pena atacar primeiro),
+validação quantitativa (isso é achismo ou é fato nos dados),
+tradução em ação concreta (não "melhore o atendimento", mas "esse é o ponto exato onde você perde clientes").
+
+Vale a pena resolver o problema de "excesso de dados, escassez de decisão", não o de "falta de análise".
+3. Quem é o usuário/cliente ideal
+Dois papéis distintos, que não devem ser tratados como um só:
+
+O decisor (dono de PME, gerente, C-level em empresa média): quer resposta rápida, linguagem de negócio, sem jargão técnico. É quem paga.
+O operador/analista interno: quem vai validar, contextualizar e eventualmente implementar a recomendação. É quem usa no dia a dia.
+
+Uma hipótese a testar: o cliente ideal inicial provavelmente é empresa pequena/média sem time de dados — porque empresas grandes já têm BI e analistas; a dor ali é outra (velocidade, não existência de análise).
+4. Maior dor desse usuário
+Não é "não ter dados" — hoje quase todo mundo tem dados (planilhas, ERPs, CRMs). A dor é:
+
+não saber interpretar o que já tem,
+não confiar no que teria que fazer com isso (medo de agir errado),
+não ter tempo/expertise para transformar números em prioridade,
+e, com frequência, já ter uma suspeita do problema mas sem dados objetivos para justificar a decisão internamente (ex: convencer sócio, board, equipe).
+
+Essa última dor — "preciso de munição para justificar uma decisão que já desconfio ser certa" — costuma ser subestimada e é altamente monetizável.
+5. Onde existe geração real de valor
+Valor real não está em "gerar relatório com insights". Está em três pontos específicos:
+
+Redução de tempo entre pergunta e resposta (de semanas de análise manual/consultoria para minutos/horas).
+Priorização financeira — dizer não só "o que está errado" mas "quanto isso custa e quanto vale corrigir", porque decisão de negócio segue dinheiro, não elegância analítica.
+Recorrência — o valor cresce se a solução acompanha a empresa ao longo do tempo (monitoramento contínuo), não se é uma foto única. Uma análise pontual é substituível por uma consultoria; monitoramento contínuo cria dependência e valor recorrente.
+
+6. Premissas que ainda precisam ser questionadas
+
+Que a empresa tem dados estruturados e minimamente confiáveis (frequentemente falso — dado sujo é o problema real antes de qualquer "oportunidade").
+Que "descobrir oportunidades" é o que falta — pode ser que a empresa já saiba e o problema seja execução, não descoberta.
+Que insight automatizado generalizável (via IA) tem a mesma qualidade que um consultor humano que entende o contexto específico do negócio — isso precisa ser validado, não assumido.
+Que o cliente vai confiar numa recomendação de IA sobre decisões que envolvem dinheiro/pessoas sem explicação auditável do "porquê".
+Que existe demanda ativa por isso, e não é uma solução "empurrada" — precisa validar se empresas estão de fato buscando isso ou se é a equipe do laboratório que acha que deveriam buscar.
+
+7. Riscos de construir a solução errada
+
+Construir um "gerador de insights genéricos" que soa inteligente mas não é acionável — o clássico dashboard bonito que ninguém usa.
+Resolver para o usuário errado (construir para o analista quando quem paga é o decisor, ou vice-versa).
+Ignorar o problema de confiança: se a recomendação não é explicável, o usuário não age, mesmo que esteja certa.
+Otimizar para "quantidade de insights descobertos" em vez de "qualidade de decisão influenciada" — métrica de vaidade em vez de métrica de valor.
+Assumir que o problema é analítico quando na real é organizacional (a empresa sabe o problema mas não tem estrutura/vontade política de agir).
+
+8. Perguntas em aberto antes da próxima etapa
+
+Qual é o segmento-alvo específico (porte de empresa, setor)? "Empresas" em geral é amplo demais para descobrir dor real.
+A entrada de dados é confiável e estruturada, ou a solução também precisa lidar com dado sujo/incompleto — isso muda completamente a dor central.
+O usuário quer ser avisado (alertas), quer investigar (exploração) ou quer ser convencido (relatório para terceiros)? São três produtos diferentes.
+Como se mede sucesso: oportunidade identificada, oportunidade implementada, ou resultado financeiro gerado?
+Existe apetite do cliente para agir sobre recomendações vindas de uma IA em decisões de negócio sensíveis, ou isso exige camada humana de validação?
+
+Compreendido o alinhamento. Vamos direto ao ponto, analisando o desafio sob a ótica de Descoberta de Produto e Estratégia de Negócios.
+
+A premissa do produto — uma Inteligência Artificial que analisa dados empresariais para propor melhorias — é ampla. Para que ela se transforme em um produto viável e indispensável, precisamos delimitar o território onde o valor real reside.
+
+Abaixo está a análise estruturada para consolidarmos o problema correto.
+
+1. Como você interpreta o problema que estamos tentando resolver?
+O problema fundamental não é a falta de dados ou a ausência de ideias de melhoria, mas sim a assimetria de informação e a incapacidade humana de correlacionar dados entre silos organizacionais em tempo hábil.
+
+As empresas geram gigabytes de dados diariamente (CRM, ERP, logs de suporte, comunicações internas). No entanto, esses dados morrem em suas respectivas ferramentas. O problema que estamos tentando resolver é a cegueira operacional cruzada: a liderança não consegue enxergar conexões invisíveis a olho nu — como o atraso de um fornecedor logístico impactando diretamente a nota de satisfação do cliente no suporte e, consequentemente, o churn (cancelamento) três meses depois.
+
+2. Qual problema empresarial realmente vale a pena resolver?
+O problema que vale a pena resolver é: a latência e a superficialidade na tomada de decisão operacional.
+
+Ferramentas tradicionais de BI (Business Intelligence) dizem o que aconteceu (ex: "o faturamento caiu 5%"). Consultorias tradicionais dizem o porquê, mas demoram meses e custam caro.
+
+O problema real a ser resolvido é a janela de oportunidade perdida. Vale a pena resolver a incapacidade da empresa de diagnosticar gargalos operacionais e vazamentos de receita enquanto eles estão acontecendo, transformando dados brutos em planos de ação priorizados por impacto financeiro.
+
+3. Quem é o usuário ou cliente ideal?
+O cliente ideal não é o CEO (que está focado no macro e no longo prazo), nem o analista de dados (que já tem ferramentas para extrair relatórios).
+
+O usuário ideal é o Diretor de Operações (COO) ou os Gerentes/Diretores de Unidades de Negócios (Business Unit Leaders). Eles são os responsáveis diretos por entregar eficiência e margem, sofrem pressão diária por resultados, têm autonomia para implementar mudanças, mas não têm tempo hábil para minerar dados de cinco departamentos diferentes para descobrir onde o processo está quebrando.
+
+4. Qual é a maior dor desse usuário?
+A maior dor é a paralisia por análise combinada com o medo de priorizar o gargalo errado.
+
+Esse gestor é bombardeado por dezenas de dashboards e planilhas conflitantes. A dor dele é olhar para um relatório e não saber, com clareza, qual alavanca puxar hoje que trará o maior retorno para o negócio. Ele vive no modo "apagar incêndios", agindo de forma reativa a problemas que já causaram prejuízo.
+
+5. Onde existe geração real de valor?
+O valor real não está na geração de relatórios de "insights" genéricos (ex: "sua empresa precisa reduzir custos"). Isso é commodity.
+
+A geração de valor real está na Ação Direcionada e Mensurável:
+
+Velocidade (Time-to-Insight): Reduzir de semanas para minutos o tempo necessário para descobrir uma ineficiência estrutural.
+
+Correlação não-óbvia: Conectar dados de fontes distintas para revelar a causa raiz de um problema que o gestor nem sabia que existia.
+
+Priorização por ROI: Não apenas apontar 50 melhorias, mas dizer: "Se você corrigir este processo específico no departamento X, economizará R$ 200.000 no próximo mês".
+
+6. Quais premissas ainda precisam ser questionadas?
+Antes de desenhar o produto, precisamos desafiar três hipóteses críticas:
+
+A premissa da qualidade dos dados: Assumimos que os dados das empresas estão estruturados e limpos o suficiente para que uma IA tire conclusões confiáveis. E se o "insight" for gerado com base em dados corrompidos ou desatualizados?
+
+A premissa da cultura e do ego: Assumimos que os gestores querem que uma IA aponte falhas em seus departamentos. Como mitigar a resistência cultural e o medo de que a IA exponha a incompetência de uma liderança?
+
+A premissa da governança: Assumimos que as empresas darão acesso livre a dados confidenciais (financeiros, RH, dados de clientes protegidos por leis de privacidade) para uma IA analisar de forma holística.
+
+7. Quais riscos existem em construir a solução errada?
+Se errarmos o alvo nesta etapa, os riscos de negócio são catastróficos para o produto:
+
+O Filtro de Irrelevâncias (Alert Fatigue): A IA começa a sugerir melhorias óbvias ou irrelevantes (ex: "gaste menos com café"). O usuário perde a confiança e abandona a ferramenta.
+
+Alucinação Estratégica: A IA cruza dados errados e sugere uma mudança de processo que prejudica a operação em vez de melhorar.
+
+Dashboard Estático: Criar apenas mais um painel bonito que o gestor abre uma vez por semana, elogia, mas não usa para tomar nenhuma decisão prática porque os "insights" não são acionáveis.
+
+8. Que perguntas precisam ser respondidas antes da próxima etapa?
+Para avançarmos para a fase de Ideação com segurança, o moderador técnico e o time precisam responder:
+
+Qual será o escopo inicial de dados? Vamos focar em dados financeiros, operacionais (logística/suporte) ou de vendas? Tentar abraçar a empresa inteira no Dia 1 inviabilizará o aprendizado do modelo.
+
+Como definiremos o que é uma "oportunidade de melhoria"? Qual é o critério de corte (financeiro, horas salvas, satisfação do cliente) para um insight ser considerado relevante o suficiente para ser exibido ao usuário?
+
+Qual é o nível de maturidade analítica mínima da empresa cliente? O produto atenderá empresas que mal usam um CRM ou focará em empresas que já têm data lakes maduros?
+
+Conclusão: O problema que realmente merece ser resolvido
+O problema que realmente merece ser resolvido é a incapacidade das lideranças operacionais de identificar e priorizar gargalos ocultos interdepartamentais antes que eles impactem a margem de lucro.
+
+A leitura mais consistente é que a solução deve atuar como um radar de oportunidades internas, ajudando a empresa a identificar onde existe desperdício, atraso, inconsistência ou receita perdida que valem intervenção prioritária. O problema de negócio não é “gerar ideias”, e sim separar oportunidades realmente valiosas de uma longa lista de sintomas, percepções e iniciativas fáceis de propor, mas difíceis de justificar.
+
+1. Interpretação do problema
+Estamos tentando resolver a dificuldade de uma empresa em descobrir, entre seus processos e dados, quais problemas merecem investimento primeiro. A literatura de identificação de casos de uso em IA é bem clara ao afirmar que o erro comum é começar pela tecnologia e depois buscar uma justificativa, quando o correto é partir do gargalo de negócio e validar valor, viabilidade e impacto. Então, o problema central é priorização orientada por evidência, não exploração genérica de dados.
+
+2. Problema empresarial que vale a pena resolver
+O problema que realmente vale a pena resolver é: como encontrar oportunidades de melhoria que movam métricas de negócio de forma material — custo, produtividade, receita, risco ou qualidade. Isso inclui identificar processos com perda relevante, decisões inconsistentes em escala, ou áreas onde a empresa já tem dados suficientes para agir com segurança. Se a oportunidade não altera uma métrica importante, ela provavelmente vira um insight interessante, mas não uma iniciativa com ROI claro.
+
+3. Usuário ou cliente ideal
+O cliente ideal parece ser um líder de operações, estratégia, transformação, produto ou eficiência, alguém que responde por resultado e precisa decidir onde investir esforço limitado. Em empresas maiores, esse usuário normalmente não é apenas quem usa a informação, mas quem precisa priorizar iniciativas e defender orçamento perante outras áreas. Em termos práticos, é quem vive a tensão entre muitos problemas possíveis e pouco tempo/capital para atacar todos.
+
+4. Maior dor do usuário
+A maior dor é a cegueira priorizadora: a empresa sente que existem várias melhorias possíveis, mas não consegue distinguir quais realmente valem a pena, nem em que ordem atacar. Isso gera decisões lentas, debates subjetivos e investimento em iniciativas que impressionam no discurso, mas não se convertem em resultado. Em muitas empresas, a dor não é falta de ideias; é excesso de oportunidades mal classificadas.
+
+5. Onde existe geração real de valor
+A geração real de valor acontece quando a solução encontra oportunidades com impacto mensurável e factibilidade razoável, em vez de dispersar atenção em problemas periféricos. Os melhores alvos tendem a ser gargalos com alto volume, alto custo do erro, grande repetição ou forte efeito em receita e retenção. O valor também cresce quando a empresa consegue transformar dados já existentes em decisão melhor e mais rápida, reduzindo o tempo entre identificar um problema e agir sobre ele.
+
+6. Premissas a questionar
+A principal premissa a questionar é se a empresa precisa de mais oportunidades ou de melhor filtro para as oportunidades já visíveis. Outra premissa é que “melhoria” sempre vem de IA; várias fontes alertam que nem todo problema é um caso de uso de IA, e muitos podem ser resolvidos por simplificação de processo ou disciplina operacional. Também vale questionar se a organização tem dados acessíveis, confiáveis e representativos o bastante para sustentar uma análise útil, porque sem isso a descoberta vira opinião com aparência analítica.
+
+7. Riscos de construir a solução errada
+O maior risco é produzir uma ferramenta que gere diagnósticos interessantes, mas não decisões melhores. Isso leva a dois fracassos comuns: excesso de insights sem ação e priorização baseada em sinal fraco, que consome energia em iniciativas de baixo impacto. Há também o risco político: se a solução recomendar prioridades que a organização não consegue executar, ela perde credibilidade rapidamente.
+
+8. Perguntas antes da próxima etapa
+Antes de avançar, eu responderia estas perguntas:
+
+Qual tipo de melhoria estamos tentando achar: eficiência, receita, risco, qualidade ou experiência?
+
+A solução deve priorizar problemas por impacto financeiro ou apenas apontar oportunidades?
+
+O usuário precisa de visão estratégica, operacional ou ambos?
+
+O que define uma oportunidade “boa o bastante” para virar iniciativa?
+
+Quais sinais contam como evidência de valor?
+
+Em quais áreas da empresa a dor é mais frequente e cara?
+
+Quais fontes internas de informação já existem e quais são confiáveis?
+
+Como a empresa mede sucesso depois que uma oportunidade é identificada?
+
+Em resumo, o problema que merece ser resolvido é a incapacidade de uma empresa de identificar e priorizar, com evidência, quais oportunidades internas realmente geram valor material. Sem essa definição, a solução corre o risco de virar uma máquina de insights sem impacto.
+

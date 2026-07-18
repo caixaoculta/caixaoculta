@@ -1,0 +1,219 @@
+Reuniu contexto de múltiplas fontes para fundamentar respostaReuniu contexto de múltiplas fontes para fundamentar respostaConfirma com o documento — sem surpresas. Agora vou testar de verdade, não só ler.Executou 6 comandosExecutou 6 comandosT14 e T15 confirmados: código real bate 100% com o que o blueprint v4 descreve como fechado — testei apply_exclusions com dado sintético (exclusão, id inválido, idempotência) e o resultado veio exatamente como esperado (total_financial_impact=4000.0, invalid_finding_ids=['NAO_EXISTE'], reaplicar a mesma exclusão retorna o mesmo objeto). get_disclaimer() também confere.
+Li o PDF inteiro também — contexto claro: exercício pessoal de arquitetura/raciocínio (não PoC codada até este ponto do blueprint original, mas que você está de fato construindo agora), inspirado na Performa_IT/Leonardo Tristão sem nunca ter acessado o produto real deles, com o "Finding" desenhado desde o início para ser um contrato genérico reutilizável além de estoque. Isso não muda nenhuma decisão técnica — só confirma o "porquê" por trás do rigor de auditoria que já vem sendo aplicado.
+Segundo a espinha dorsal e a Fase 4 fechadas, o próximo passo é T16 — isolamento da chamada de IA (synthesis/executive_summary.py, função pura generate_executive_summary(findings)), conforme txts/blueprint final.txt linha 414.
+Antes de escrever o prompt, uma coisa que só você decide (posicionamento comercial, não arquitetura):primeiro eu nao gosto de pergunta desse jeito sempre manda na tela, segundo pra fazer o teste isso é uma api interna correto pras rodar no sisteminhaInterpretou preferências de formato e validou compreensão sobre API internaInterpretou preferências de formato e validou compreensão sobre API internaCombinado — sem mais tela de botão, sigo só escrevendo aqui.
+E sim, confirmando: essa chamada de IA (T16→T18) é backend-to-backend — o synthesis/executive_summary.py roda dentro do próprio FastAPI do "sisteminha", chama a API da Anthropic (ou outro provedor) por baixo dos panos, e devolve o texto pronto pro frontend renderizar. Não é nada que o usuário final (CFO/COO) configura ou vê como "API" — pra ele é só a descoberta executiva aparecendo na tela. É interna ao seu sistema, sim.
+Sobre o modelo: isso é decisão técnica de arquitetura, então decido eu — vou usar Claude Haiku 4.5 via API Anthropic (claude-haiku-4-5-20251001) para T18. Faz sentido pro caso: tarefa restrita (parágrafo curto de contexto, template Jinja2 cuida dos números), custo baixo por execução, e mantém tudo no mesmo ecossistema que você já usa pra desenvolvimento. Se depois você tiver preferência comercial diferente (ex: já tem crédito/contrato com outro provedor), é só avisar e eu troco — mas T16 em si nem depende disso, porque a função é isolada do provedor.
+Agora escrevendo o prompt de T16 — isolamento da chamada de IA.
+Confirmando a spec antes de escrever (linha 414-418 do blueprint final.txt): função pura generate_executive_summary(findings), recebe somente o array de Finding já calculado (nunca a planilha bruta, nunca o StockItem), entregável em synthesis/executive_summary.py. T16 é só o isolamento — a chamada real ao provedor de IA, com prompt e restrições, é T17. Então T16 precisa:
+
+Assinatura da função pura, sem side-effect além da chamada de IA em si.
+Um "port" (interface abstrata) para o provedor de síntese, não a chamada hardcoded — isso separa T16 (contrato) de T18 (implementação Jinja2+IA) e permite testar T16 com um provedor fake.
+Nenhuma lógica de cálculo aqui — se findings já vier errado, não é responsabilidade de T16 corrigir.
+
+Isso bate com o que você já tem: domain/finding.py como fonte da verdade do contrato. synthesis/ é uma camada nova, sem tocar em nada de domain/.
+Como isso depende de código real do projeto (domain.finding.Finding) — é Copilot, não DeepSeek.
+
+Prompt pronto pra colar no Copilot:
+Crie o arquivo synthesis/executive_summary.py no projeto "Caixa Oculta".
+
+Contexto: este projeto tem um motor determinístico (domain/finding.py) que já
+calcula tudo (giro, valor imobilizado, priority_score, ação recomendada) e
+produz uma lista de objetos Finding (Pydantic, frozen, importar de
+domain.finding). A camada de síntese (este arquivo) NUNCA recalcula nada e
+NUNCA decide um valor numérico — ela só prepara o terreno para gerar um texto
+executivo em cima do que já foi calculado. A chamada real a um provedor de IA
+generativa será implementada depois (T17/T18); este arquivo só define o
+contrato e a orquestração.
+
+Requisitos exatos:
+
+1. Defina um Protocol (typing.Protocol) chamado SynthesisProvider com um
+   único método:
+   def synthesize(self, prompt: str) -> str
+   Isso permite trocar de provedor de IA (Anthropic, outro, ou um fake para
+   teste) sem mudar generate_executive_summary.
+
+2. Defina uma dataclass (ou TypedDict) ExecutiveSummaryResult com os campos:
+   - summary_text: str (texto final pronto para exibição)
+   - findings_considered: int (quantidade de findings não excluídos usados)
+   - provider_used: str (nome/identificador do provider, para auditoria)
+   - fallback_used: bool (True se por algum motivo caiu no texto padrão
+     neutro em vez de usar a IA — implementação real desse fallback vem em
+     T18b, aqui é só o campo existir)
+
+3. Função principal:
+   def generate_executive_summary(
+       findings: list[Finding],
+       provider: SynthesisProvider,
+   ) -> ExecutiveSummaryResult
+
+   Regras:
+   - Recebe SOMENTE a lista de Finding já calculada (nunca planilha bruta,
+     nunca StockItem, nunca acesso a banco). Nenhum import de
+     domain.stock_item, ingestion, ou routes neste arquivo.
+   - Filtra findings onde excluded_by_user is True ANTES de qualquer coisa —
+     eles nunca entram na síntese nem contam em findings_considered.
+   - Se a lista filtrada estiver vazia, NÃO chama o provider. Retorna
+     ExecutiveSummaryResult com summary_text fixo ("Nenhum item de baixo giro
+     identificado após exclusões aplicadas." ou equivalente), provider_used
+     ="none", fallback_used=True, findings_considered=0.
+   - Caso contrário, monta um prompt de texto simples (string) a partir dos
+     findings filtrados — por enquanto, só um placeholder básico
+     (ex: f"Resuma estes {n} achados de baixo giro: {dados}") — o prompt
+     real com as restrições explícitas (proibir alterar R$, ranking, ação)
+     é responsabilidade de T17, não deste arquivo. Deixe um comentário no
+     código apontando isso claramente: "# TODO T17: substituir por prompt
+     com restrições explícitas".
+   - Chama provider.synthesize(prompt) dentro de um try/except. Se lançar
+     qualquer exceção, NÃO propaga o erro — captura, e retorna
+     ExecutiveSummaryResult com summary_text fixo neutro, provider_used
+     igual ao que seria usado, fallback_used=True. Isso garante que uma
+     falha na chamada de IA nunca derruba o pipeline principal.
+   - Se a chamada for bem-sucedida, retorna ExecutiveSummaryResult com
+     summary_text = retorno do provider, provider_used = provider.__class__.__name__,
+     fallback_used=False, findings_considered = len(findings filtrados).
+
+4. Type hints completos em tudo. Docstring no módulo explicando o princípio:
+   cálculo e comunicação nunca se misturam, esta camada só traduz.
+
+5. NÃO crie nenhuma implementação real de SynthesisProvider aqui (nem
+   Anthropic, nem mock) — só o Protocol. Implementações concretas vêm em
+   T18.
+
+Me devolva o arquivo completo, código pronto para colar, sem comentário tipo
+"resto do código igual" ou trechos omitidos.
+Cole o resultado aqui inteiro que eu reviso e, se possível, rodo de verdade com um Finding sintético e um provider fake antes de aprovar.Identified missing integration gaps and deferred implementation detailsIdentified missing integration gaps and deferred implementation detailsAntes de escrever o prompt, achado importante que muda o que "T19" realmente precisa fazer — conferi o código real, não presumi pelo nome da tarefa (regra que a gente já segue desde o início).
+O que já existe, rodando de verdade (não precisa ser refeito):
+
+AnalysisRun já é criado em routes/upload.py no momento do upload.
+ColumnMappingLog já é persistido dentro de consolidate_and_log_mappings (T07), chamado pelo pipeline (Fix E).
+O pipeline (run_ingestion_pipeline) já vai até build_stock_items — ingestão completa, com gate de mapeamento.
+
+O que falta de verdade, e é maior do que "T19: persistir findings" parecia sugerir pelo título:
+O pipeline para em build_stock_items. Ele nunca chama calculate_turnover_batch → identify_low_turnover_items → rank_candidates_by_category → build_findings. Ou seja: hoje, depois do upload, o sistema sabe o estoque e as vendas, mas nunca calcula giro, nunca identifica baixo giro, nunca gera um Finding. E como consequência direta, também não existe nenhum código que pegue um domain.finding.Finding e grave como models.Finding — e aqui mora o mesmo risco do bug de T14: são dois Finding com nomes de campo diferentes (sku→entity_identifier, valor_imobilizado→financial_impact, categoria→category, acao_recomendada→recommended_action), então essa tradução precisa ser explícita e literal no prompt, não deixar o Copilot "adivinhar" o mapeamento.
+Então T19 de verdade é: fechar a cadeia de cálculo inteira dentro do pipeline + traduzir e persistir o resultado + marcar o AnalysisRun como completed.
+Prompt pra Copilot (edita services/ingestion_pipeline.py, arquivo real):
+Edite o arquivo services/ingestion_pipeline.py do projeto "Caixa Oculto".
+NÃO altere a lógica já existente de leitura, mapeamento e gate — só estenda
+a função run_ingestion_pipeline a partir do ponto onde ela hoje termina.
+
+Contexto de tipos/assinaturas reais do projeto (não invente nomes diferentes
+destes):
+- domain.turnover.calculate_turnover_batch(items: List[StockItem]) -> List[TurnoverResult]
+- domain.low_turnover.identify_low_turnover_items(items, turnover_results,
+  giro_threshold=1.0, valor_imobilizado_threshold=1000.0) -> LowTurnoverGroups
+  (LowTurnoverGroups tem a chave "candidato": List[CandidateInfo] — use essa
+  lista para o próximo passo; as outras chaves, por ora, não precisam virar
+  Finding)
+- domain.priority_ranking.rank_candidates_by_category(candidates: List[CandidateInfo],
+  items: List[StockItem]) -> CategoryRankingResult (tem a chave
+  "ranking_por_categoria": Dict[str, List[RankedCandidate]])
+- domain.finding.build_findings(ranking_por_categoria: Dict[str, List[RankedCandidate]],
+  items: List[StockItem]) -> Dict com chaves "findings": List[domain.finding.Finding]
+  e "inconsistencias": List[dict]
+- BuildResult (retorno de build_stock_items, já usado hoje) tem um atributo
+  .items: List[StockItem] com a lista de StockItem construída
+
+Depois da linha:
+    build_result = build_stock_items(inventory_df, sales_df)
+
+Adicione a chamada da cadeia completa de cálculo:
+    turnover_results = calculate_turnover_batch(build_result.items)
+    low_turnover_groups = identify_low_turnover_items(
+        build_result.items, turnover_results
+    )
+    ranking_result = rank_candidates_by_category(
+        low_turnover_groups["candidato"], build_result.items
+    )
+    findings_result = build_findings(
+        ranking_result["ranking_por_categoria"], build_result.items
+    )
+    domain_findings = findings_result["findings"]  # list[domain.finding.Finding]
+
+Em seguida, persista cada domain_findings como um models.Finding real,
+usando EXATAMENTE este mapeamento de campo (são dois objetos "Finding"
+diferentes no projeto — domain.finding.Finding é o objeto de cálculo,
+models.Finding é a tabela — NUNCA confundir os nomes):
+
+    models.Finding(
+        analysis_run_id=analysis_run_id,
+        finding_contract_version=domain_finding.finding_contract_version,
+        entity_identifier=domain_finding.finding_id,
+        entity_name=domain_finding.nome_produto,
+        category=domain_finding.categoria,
+        financial_impact=domain_finding.valor_imobilizado,
+        impact_metric="capital_parado_baixo_giro",
+        priority_score=domain_finding.priority_score,
+        recommended_action=domain_finding.acao_recomendada,
+        action_details=None,
+        mathematical_proof=domain_finding.mathematical_proof,
+        confidence=None,
+        excluded_by_user=domain_finding.excluded_by_user,
+        excluded_reason=domain_finding.excluded_reason,
+    )
+
+(impact_metric é uma string fixa porque o contrato Finding foi desenhado
+para ser genérico entre domínios futuros — aqui, neste domínio de estoque,
+o valor é sempre "capital_parado_baixo_giro"; não precisa ser parametrizado
+agora.)
+
+Salve todos os models.Finding em lote via session.add_all(...) seguido de
+session.commit() — mesmo padrão já usado em ingestion/mapping_logger.py.
+
+Depois de persistir, atualize o AnalysisRun correspondente (buscar via
+session, mesmo padrão da função _mark_run_failed já existente no arquivo):
+- status = "completed"
+- executed_at = datetime.utcnow() (importar datetime se necessário)
+- total_financial_impact = soma de financial_impact de todos os
+  models.Finding NÃO excluídos (excluded_by_user is False)
+- estimated_recoverable_value = mesmo valor de total_financial_impact por
+  ora (não há lógica de "recuperável" diferente de "parado" ainda — deixe
+  um comentário no código dizendo isso é um placeholder 1:1, pode divergir
+  no futuro se houver lógica de recuperação parcial)
+
+Depois de tudo, o retorno da função run_ingestion_pipeline deve mudar de:
+    return {
+        "status": "completed",
+        "build_result": build_result,
+    }
+para incluir também:
+    return {
+        "status": "completed",
+        "build_result": build_result,
+        "findings_count": len(domain_findings),
+        "inconsistencias_calculo": findings_result["inconsistencias"],
+    }
+
+Mantenha _mark_run_failed e _rename_columns exatamente como estão. Mantenha
+o tratamento de erro e de gate bloqueado (status "blocked"/"failed") que já
+existe antes desse ponto — a extensão só entra depois que ambos os gates
+(inventory e sales) passaram.
+
+Me devolva o arquivo completo services/ingestion_pipeline.py.
+Isso fecha o T19 real (cálculo + persistência de Finding + AnalysisRun completo). O GET /analysis/{id} (reabrir sem reprocessar) é T20, prompt separado — mando depois que esse voltar, porque T20 só faz sentido depois que a gente confirmar que os dados estão sendo gravados certo.
+Cola o resultado aqui que eu testo — dessa vez preciso simular sessão de banco (posso usar SQLite em memória só pra teste, já que a lógica de persistência é a mesma independente do dialeto, mesmo o projeto usando Postgres em produção).ingestion_pipeline.py168 linhaspyConcluído
+A extensão solicitada foi adicionada em [ingestion_pipeline.py](vscode-file://vscode-app/c:/Users/PC/AppData/Local/Programs/Microsoft%20VS%20Code/8a7abeba6e/resources/app/out/vs/code/electron-browser/workbench/workbench.html) sem alterar a lógica de leitura, mapeamento e gate.
+O que agora acontece após a construção dos itens:calcula turnoveridentifica low turnovercria ranking por categoriamonta findings de domíniopersiste cada finding como um objeto de modelo em loteatualiza o registro de AnalysisRun com status, timestamp e valores financeirosretorna também:
+ findings_countinconsistencias_calculoVerificaçãoA sintaxe do arquivo foi confirmada com sucesso pelo comando:
+python -m py_compile services/ingestion_pipeline.pyMostrar maisExecutou 3 comandos, visualizou 2 arquivosExecutou 3 comandos, visualizou 2 arquivosBom, CSV simples resolve. Montando um teste de ponta a ponta real, com sessão mockada (mesmo padrão de mock que já existe em ingestion/mapping_gate.py) e planilhas sintéticas reais em disco:Identificou bug preexistente, documentou achado, regenerou dados testeIdentificou bug preexistente, documentou achado, regenerou dados testeAchado real, mas separado de T19 — vou isolar e continuar o teste, e te aviso depois com detalhe.Regenerate CSVs with SKU format that passes text type-checkRegenerate CSVs with SKU format that passes text type-checkBom, agora passa. Rodando o pipeline completo de novo:Sintetizou achados, validou pipeline e estruturou relatório técnicoSintetizou achados, validou pipeline e estruturou relatório técnicoRodei o pipeline inteiro, de ponta a ponta, com dado sintético real em CSV — e achei um bug. É meu, não do Copilot.
+O bug: eu passei o nome errado de uma chave no prompt de T19. Escrevi low_turnover_groups["candidato"], mas o campo real em LowTurnoverGroups (que eu já tinha lido e devia ter copiado certo) é "candidatos" (plural). O Copilot seguiu minha instrução ao pé da letra — e ela estava errada. Rodei o teste, deu KeyError: 'candidato' na hora. Corrigi direto no arquivo (uma palavra), sem precisar voltar pro Copilot por isso — é exatamente o tipo de erro cirúrgico que não vale reprocessar. Segue a correção pra você aplicar manualmente no seu services/ingestion_pipeline.py:
+python# Linha errada (a que eu tinha mandado no prompt):
+        low_turnover_groups["candidato"], build_result.items
+# Linha certa:
+        low_turnover_groups["candidatos"], build_result.items
+Depois da correção, rodei de novo com dado sintético (2 produtos de baixo giro + 1 normal, planilhas CSV reais de estoque e vendas) e sessão de banco simulada (mesmo padrão de mock que já existe em ingestion/mapping_gate.py — MagicMock(spec=Session), sem precisar de Postgres real):
+status: completed
+findings_count: 2
+total_financial_impact: 4000.0
+estimated_recoverable_value: 4000.0
+
+PRODLOWB__row1 | Bebidas | R$2000 | liquidar      | prioridade 2000.0
+PRODLOWA__row0 | Bebidas | R$2000 | ajustar_compra | prioridade 1950.0
+O item normal (PRODNORM, giro alto) corretamente não virou Finding. O mapeamento de campo domain.finding.Finding → models.Finding (o ponto que eu mais desconfiava, por causa do histórico do T14) veio certo. AnalysisRun fechou com status="completed", executed_at preenchido, total batendo com a soma dos dois findings. T19 aprovado, com a correção acima aplicada.
+
+Achado paralelo, real, não relacionado a T19 — registrar, não bloqueia nada agora:
+No meio do teste, minha primeira tentativa de SKU (LOW01, LOW02) travou no gate de mapeamento por um motivo estranho: o verificador de tipo "text" (em ingestion/sanitizer.py, já fechado desde T06) usa sanitize_currency_to_float pra decidir se um valor "não parece número" — e essa função extrai dígitos de dentro de strings alfanuméricas (ex: "LOW01" vira 1.0, "LOW02" vira 2.0). Resultado: qualquer SKU que misture letra com número (padrão extremamente comum em SKU real — "PROD-001", "SKU042") pode ser classificado erroneamente como "parece número", derrubando o score de confiança da coluna sku e empurrando pro gate de mapeamento manual sem necessidade.
+Isso é uma falha de fronteira, não trava nada (o gate de mapeamento manual existe exatamente pra pegar esses casos), mas é o tipo de atrito que pode incomodar de verdade na hora de rodar com planilha de cliente real. Não vou mexer nisso agora — não é T19, é retrofit em T06 — só deixo registrado pra você decidir se vale abrir uma tarefa de correção antes ou depois do frontend.
+
+Falta T20 — endpoint GET /analysis/{id} pra fechar de vez a Fase 6. Escrevo o prompt?

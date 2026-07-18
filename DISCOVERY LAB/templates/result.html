@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="w-full max-w-4xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+  <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-900">{{ company_reference }}</h1>
+      <p class="mt-1 text-sm text-slate-600">Status da análise</p>
+    </div>
+
+    {% if status == 'completed' %}
+    <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-700">
+      completed
+    </span>
+    {% elif status in ['processing'] %}
+    <span class="inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-700">
+      {{ status }}
+    </span>
+    {% else %}
+    <span class="inline-flex rounded-full bg-rose-100 px-3 py-1 text-sm font-medium text-rose-700">
+      {{ status }}
+    </span>
+    {% endif %}
+  </div>
+
+  {% if status != 'completed' %}
+  <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+    A análise está atualmente em estado <strong>{{ status }}</strong>.
+  </div>
+  {% else %}
+  <div class="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 md:grid-cols-2">
+    <div>
+      <p class="text-sm text-slate-500">Impacto financeiro total</p>
+      <p class="mt-1 text-xl font-semibold text-slate-900">{{ total_financial_impact }}</p>
+    </div>
+    <div>
+      <p class="text-sm text-slate-500">Valor recuperável estimado</p>
+      <p class="mt-1 text-xl font-semibold text-slate-900">{{ estimated_recoverable_value }}</p>
+    </div>
+  </div>
+
+  <div class="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+    <p class="font-medium text-slate-900">Aviso</p>
+    <p class="mt-2">{{ disclaimer }}</p>
+  </div>
+
+  <div class="mt-8 space-y-4">
+    {% for finding in findings %}
+    <div class="rounded-xl border border-slate-200 p-4 {% if finding.excluded_by_user %}opacity-50{% endif %}">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-lg font-semibold text-slate-900">{{ finding.entity_name or finding.entity_identifier }}</h2>
+        {% if finding.excluded_by_user %}
+        <span class="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700">excluído</span>
+        {% endif %}
+      </div>
+      <p class="mt-2 text-sm text-slate-600">{{ finding.category }}</p>
+      <div class="mt-3 grid gap-3 text-sm text-slate-700 md:grid-cols-2">
+        <div>
+          <p class="text-slate-500">Impacto financeiro</p>
+          <p class="font-medium">{{ finding.financial_impact }}</p>
+        </div>
+        <div>
+          <p class="text-slate-500">Ação recomendada</p>
+          <p class="font-medium">{{ finding.recommended_action }}</p>
+        </div>
+      </div>
+      <details class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+        <summary class="cursor-pointer font-medium text-slate-900">Ver cálculo</summary>
+        <pre class="mt-3 overflow-x-auto whitespace-pre-wrap text-xs">{{ finding.mathematical_proof | tojson(indent=2) }}</pre>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

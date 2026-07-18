@@ -1,0 +1,839 @@
+# Prompt para consulta de stack técnico — Projeto "Caixa Oculto"
+
+> Cole este prompt inteiro em qualquer IA (GPT, Gemini, Perplexity, DeepSeek etc.). Ele é autocontido — não precisa de nenhum contexto anterior da conversa.
+>
+> Se a IA tiver acesso a busca em tempo real, use isso a favor: priorize ferramentas/versões atuais (2025-2026), não recomendações genéricas de treino desatualizado.
+
+---
+
+## CONTEXTO DO PROJETO
+
+Estou construindo uma PoC (prova de conceito) chamada **"Caixa Oculto"**. A arquitetura conceitual já está 100% fechada — não preciso de ajuda para decidir *o que* o sistema faz, só *com o quê* construir. Não abra essa discussão de novo.
+
+**O que o produto faz:** recebe duas planilhas (CSV/XLS) de uma empresa — estoque atual e vendas históricas (6–12 meses) — e devolve uma "descoberta executiva" em texto: ranking de capital parado em estoque de baixo giro, por categoria/item, com valor em R$, cálculo auditável por trás, e ação recomendada (liquidar, renegociar, ajustar compra).
+
+**Quem usa:** dono ou diretor operacional de empresa média. Não é usuário técnico. A interface precisa ser mínima: uma tela de upload, uma tela de resultado. Sem exploração livre, sem dashboard complexo.
+
+**Escala esperada:** PoC para validar com poucos clientes reais no início — não precisa suportar milhares de usuários simultâneos. Precisa ser rápida de construir e barata de manter, mas sem gambiarra que impeça evoluir depois (ver evolução planejada abaixo).
+
+### Arquitetura já fechada (não reabrir, só respeitar nas recomendações de stack)
+
+1. **Camada de entrada:** upload de planilha → normalização de colunas com heurística por nome + tipo de dado, com fallback assistido por LLM (confirmação humana antes do cálculo). Campo obrigatório sem confiança suficiente trava e pede mapeamento manual; campo opcional sem confiança segue e avisa.
+2. **Motor de análise:** regras determinísticas (giro, valor parado, ranking) — NÃO é IA generativa decidindo prioridade. Precisa ser 100% auditável (mostrar o cálculo por trás de cada recomendação, legível por usuário não-técnico).
+3. **Camada de síntese/comunicação:** só na etapa final, uma IA de linguagem natural traduz o resultado já calculado pelas regras em texto executivo. Ela nunca decide prioridade, só comunica o que o motor determinístico já calculou.
+4. **Modularidade:** cada domínio (Estoque hoje; Contratos, Inadimplência etc. no futuro) é um módulo isolado, com sua própria lógica de cálculo, que expõe a mesma estrutura de saída padronizada (um "Finding": entidade, categoria, impacto financeiro, cálculo/evidência, ação recomendada, confiança).
+5. **Armazenamento:** schema mínimo já decidido — `analysis_run` (evento de execução) + `findings` (array de descobertas) + `mathematicalProof`/evidência dentro de cada finding para auditoria. Sem modelagem de "item" como entidade relacional própria ainda — o identificador (SKU) é tratado como string estável, disciplinada, dentro do finding.
+6. **Evolução planejada:** V2 adiciona 1–2 domínios novos usando a mesma arquitetura de camadas, mais conexão recorrente (não só upload pontual) — o que exige comparar análises no tempo. V3 adiciona síntese entre múltiplos domínios. O stack escolhido agora não pode inviabilizar essa evolução.
+
+### Quem vai construir
+
+Eu (cliente/fundador do projeto) não sou desenvolvedor especializado em infraestrutura complexa. Vou construir sozinho ou com ajuda mínima, possivelmente com apoio de ferramentas de IA para gerar/revisar código (ex: Claude Code, Cursor, GPT). Preciso de um stack simples de manter, com boa documentação e comunidade ativa, não de tecnologia de ponta difícil de debugar sozinho.
+
+---
+
+## O QUE PRECISO DE VOCÊ
+
+Não preciso de motivação nem validação da arquitetura — ela já está decidida e validada em rodadas anteriores. Preciso de recomendação concreta de tecnologia, com posição clara (não só listar opções sem escolher). Se você tiver acesso a informação atualizada, priorize isso — desconfie de recomendações de tecnologia que possam estar desatualizadas.
+
+Responda aos blocos abaixo, na ordem, sendo direto e técnico.
+
+### Bloco 1 — Backend
+
+1. Qual linguagem/framework de backend você recomendaria para esta PoC, considerando: velocidade de desenvolvimento, facilidade de manter por alguém não-especialista em infraestrutura, e boa integração com bibliotecas de leitura/normalização de planilhas (CSV/XLS)? Compare pelo menos duas opções e recomende uma.
+2. Existe alguma biblioteca/framework específico, atual, que já resolve boa parte da leitura e normalização de planilhas sujas (detecção de tipo de coluna, parsing tolerante a erro) que eu deveria conhecer antes de construir isso do zero?
+
+### Bloco 2 — Banco de dados
+
+3. Para o schema já descrito (analysis_run + findings + evidência em JSON dentro de cada finding), você recomendaria um banco relacional (ex: PostgreSQL) ou algo mais leve/documento (ex: SQLite, MongoDB) para esta fase de PoC? Justifique considerando a evolução para V2 (monitoramento recorrente, comparação de análises no tempo).
+
+### Bloco 3 — Camada de IA (síntese em linguagem natural)
+
+4. Qual API/modelo de linguagem você recomendaria para a etapa final de tradução do resultado calculado em texto executivo, considerando custo por execução (baixo volume, mas recorrente), qualidade de escrita em português, e facilidade de implementação para alguém não-especialista?
+5. Como isolar essa chamada de IA do motor de cálculo de forma simples (arquitetura de código), garantindo que a IA nunca tenha acesso a decidir prioridade, só a comunicar o que já foi calculado?
+
+### Bloco 4 — Frontend
+
+6. Para uma interface mínima (tela de upload + tela de resultado, sem navegação complexa), qual abordagem você recomendaria: framework frontend completo (React, Vue) ou algo mais simples (ex: server-rendered, HTMX, formulário direto)? Considere que quem vai manter isso não é especialista em frontend.
+
+### Bloco 5 — Hospedagem e deploy
+
+7. Qual plataforma de hospedagem você recomendaria para colocar essa PoC no ar rapidamente, com baixo custo inicial, boa integração com o stack recomendado acima, e sem exigir conhecimento avançado de DevOps?
+
+### Bloco 6 — Visão geral
+
+8. Dado tudo que você recomendou acima, existe algum ponto de atrito real entre essas escolhas (ex: uma biblioteca que não integra bem com outra, um serviço que não escala fácil para o que foi descrito na V2)? Aponte antes que eu descubra isso construindo.
+
+---
+
+## FORMATO DA RESPOSTA
+
+Responda bloco por bloco, na ordem acima. Onde houver mais de uma opção viável, indique sua recomendação final e o motivo — não apenas liste alternativas sem posição. Se você tiver acesso a busca, cite se alguma dessas ferramentas mudou de forma relevante recentemente (nova versão, descontinuação, mudança de preço).
+
+
+Bloco 1 — Backend
+1. Linguagem/framework de backend
+Recomendação: Python com FastAPI.
+
+Comparação com Flask:
+
+Critério	FastAPI	Flask
+Velocidade de desenvolvimento	Alta — documentação interativa automática (Swagger UI), validação de dados via Pydantic embutida, menos código boilerplate	Média — exige extensões separadas para validação, serialização e documentação
+Manutenibilidade	Alta — type hints nativos, schemas explícitos, separação clara entre camadas	Média — arquitetura fica a cargo do desenvolvedor, risco de bagunça em projeto que cresce
+Curva de aprendizado	Média — exige entendimento básico de async/await	Baixa — é a mais simples para começar
+Integração com Pandas/processamento	Excelente — FastAPI roda com ASGI (Uvicorn), suporta background tasks nativas sem fila adicional para operações de até poucos minutos	Boa — mas WSGI (Gunicorn) é menos eficiente para I/O-bound como leitura de planilhas
+Por que FastAPI vence para este caso:
+
+Validação de entrada com Pydantic é nativa — você já vai precisar validar schemas de planilhas. Isso economiza centenas de linhas de código de validação manual.
+
+BackgroundTasks nativas — para processamento de planilhas que pode levar 10–30 segundos, você pode usar BackgroundTasks do FastAPI sem precisar de Celery/Redis na V1. Isso simplifica brutalmente a arquitetura inicial.
+
+Documentação automática — ao apresentar para um executivo, ter uma URL com /docs mostrando o que a API faz é um diferencial de credibilidade técnica.
+
+É mais leve que Django REST Framework — DRF é "enterprise" e exige mais recursos, mais configuração e maior curva de aprendizado.
+
+Ressalva: se você nunca viu async/await antes, gaste 2 horas num tutorial. É o único custo de entrada. O ganho em qualidade de código vale.
+
+2. Biblioteca para leitura/normalização de planilhas sujas
+Recomendação: Pandas + Pandera.
+
+Biblioteca	Função	Por que usar
+Pandas (read_csv, read_excel)	Leitura de arquivos, parsing básico	É o padrão da indústria. Suporta CSV, XLS, XLSX. Parâmetros como dtype, na_values, skiprows resolvem 80% dos problemas de planilha suja
+Pandera	Validação de schema com confiança	Permite definir exatamente quais colunas são esperadas, com tipos, faixas de valores e regras de negócio. O schema pode ser aplicado ao DataFrame e retorna um relatório de validação
+Fluxo prático:
+
+python
+import pandas as pd
+import pandera as pa
+
+# 1. Leitura tolerante
+df = pd.read_excel(uploaded_file, dtype=str, na_values=['', 'N/A', '-'])
+
+# 2. Define o schema esperado (ex: estoque)
+schema = pa.DataFrameSchema({
+    'sku': pa.Column(pa.String, nullable=False),
+    'quantidade': pa.Column(pa.Int, checks=pa.Check.ge(0)),
+    'valor_unitario': pa.Column(pa.Float, checks=pa.Check.gt(0)),
+    'ultima_movimentacao': pa.Column(pa.DateTime, nullable=True)
+})
+
+# 3. Valida e recebe relatório de erros
+try:
+    validated_df = schema.validate(df)
+except pa.errors.SchemaErrors as e:
+    # e.failure_cases mostra quais linhas/colunas falharam
+    # e.data contém o DataFrame original com anotações de erro
+Dica extra: para mapeamento de colunas por heurística (nome + tipo), você pode implementar um dicionário de sinônimos simples. Não precisa de biblioteca especializada — Pandas + um dicionário resolvem.
+
+Bloco 2 — Banco de dados
+3. SQLite vs PostgreSQL
+Recomendação: SQLite para a PoC.
+
+Critério	SQLite	PostgreSQL
+Setup	Zero — já vem com Python (sqlite3)	Exige servidor separado, configuração de usuário/senha, rede
+JSON support	Excelente — JSON1 extension nativa, suporte a JSONB desde versões recentes	Excelente — jsonb é maduro e performático
+Concorrência	Limitada — single-writer, ideal para PoC com poucos usuários	Alta — MVCC, múltiplas conexões simultâneas
+Migração para V2	Fácil — SQLite pode ser convertido para PostgreSQL com pgloader ou dump/restore	Já é o destino final
+Manutenção	Um arquivo .db — você pode copiar, versionar, fazer backup com cp	Requer administração de servidor
+Por que SQLite vence:
+
+Sua PoC vai ter um usuário por vez (o dono da empresa rodando uma análise). SQLite aguenta isso tranquilamente.
+
+O schema que você descreveu (analysis_run + findings com JSON dentro) é perfeitamente atendido por SQLite com a extensão JSON1.
+
+Você pode armazenar calculationDetails como JSON dentro do finding e consultar depois com json_extract() se precisar.
+
+Na V2, quando você precisar de concorrência real ou múltiplos usuários, você migra para PostgreSQL. A migração é um passo conhecido e bem documentado.
+
+Contra-argumento honesto: se você sabe que vai ter mais de 5 usuários simultâneos na V1, ou se vai rodar em múltiplas instâncias, comece com PostgreSQL. Mas para uma PoC com poucos clientes reais, SQLite é a escolha certa.
+
+Bloco 3 — Camada de IA (síntese em linguagem natural)
+4. Qual API/modelo de linguagem
+Recomendação: GPT-4o Mini (OpenAI).
+
+Comparação de custo (preços por 1M tokens, jan/2026):
+
+Modelo	Input (US$/1M)	Output (US$/1M)	Contexto
+GPT-4o Mini	$0.15	$0.60	128K
+Claude 3.5 Haiku	$0.40	$2.00	200K
+Gemini 2.0 Flash	$0.10	$0.40	1M
+Amazon Nova Micro	$0.035	$0.14	—
+Por que GPT-4o Mini:
+
+Custo: é 87% mais barato que Claude 3.5 Haiku. Para uma PoC onde cada execução gera um relatório de ~1.000 tokens de saída, o custo é centavos de dólar por análise.
+
+Qualidade em português: a série GPT-4o tem desempenho generativo comprovadamente superior em português brasileiro. Estudos mostram que modelos menores como GPT-4o mini, com prompting otimizado, alcançam resultados competitivos.
+
+Facilidade de implementação: OpenAI tem SDK oficial, documentação clara e exemplos em Python. Você integra em 10 linhas de código.
+
+Ressalva: se você quiser economizar ainda mais, Gemini 2.0 Flash é mais barato ($0.10/$0.40) e tem contexto de 1M. O trade-off é que a qualidade em português pode ser ligeiramente inferior — teste ambos com seus dados reais antes de decidir.
+
+5. Como isolar a chamada de IA do motor de cálculo
+Padrão simples: função pura que recebe dados já calculados e devolve texto.
+
+python
+# domains/inventory/calculator.py — motor determinístico
+def calculate_findings(parsed_data) -> List[Finding]:
+    # ... regras de giro, ranking, etc ...
+    return findings  # lista de dicionários com valores já calculados
+
+# synthesis/executive_summary.py — camada de comunicação
+def generate_executive_summary(findings: List[Finding]) -> str:
+    # 1. Monta um prompt com APENAS os dados já calculados
+    prompt = f"""
+    Você é um assistente executivo. Traduza os seguintes dados em um resumo de 1 página.
+    NUNCA adicione novas recomendações ou prioridades — use APENAS o que está abaixo.
+    
+    Dados calculados:
+    {json.dumps(findings, indent=2)}
+    
+    Formato de saída:
+    - Resumo executivo (3 frases)
+    - Top 3 oportunidades (com valor em R$)
+    - Ação recomendada para cada uma
+    """
+    
+    # 2. Chama a IA APENAS aqui
+    response = openai.chat.completions.create(...)
+    return response.choices[0].message.content
+Regra de ouro: a IA nunca recebe os dados brutos da planilha. Ela só recebe o array de Finding que já tem financialImpact, category, recommendedAction e calculationDetails preenchidos pelo motor determinístico.
+
+Arquitetura de pastas:
+
+text
+src/
+  domains/
+    inventory/
+      calculator.py    # só pandas, sem IA
+  synthesis/
+    executive_summary.py  # só IA, sem lógica de negócio
+  shared/
+    finding.py         # contrato Finding (Pydantic model)
+Isso garante que a IA nunca decide — ela só traduz.
+
+Bloco 4 — Frontend
+6. Abordagem para frontend
+Recomendação: HTML + HTMX (+ Tailwind CSS opcional).
+
+Critério	HTMX	React/Vue
+Curva de aprendizado	Baixa — você escreve HTML com atributos hx-*	Alta — JSX, hooks, estado, build tools, roteamento
+Tamanho	~14KB	~200KB+ (React + ReactDOM)
+Manutenção	Simples — a lógica fica no backend, o frontend é "burro"	Complexa — estado duplicado entre frontend e backend
+Build step	Zero — só HTML + CSS	Obrigatório (Webpack, Vite, etc.)
+Para este caso	Perfeito — duas telas (upload + resultado), sem interação complexa	Exagerado — você não precisa de SPA para isso
+Fluxo com HTMX:
+
+Tela de upload: formulário HTML com hx-post="/analyze" hx-target="#results" hx-swap="outerHTML"
+
+Backend processa (com BackgroundTasks) e retorna o HTML do resultado renderizado
+
+Tela de resultado: mostra o relatório com os findings, botão para baixar PDF
+
+Por que HTMX: você mantém todo o estado no backend (o que é natural para uma PoC onde a lógica de negócio é pesada). O frontend é apenas uma camada de apresentação. Se um dia precisar de um SPA completo, você pode substituir — mas para a V1, HTMX é mais rápido de construir e mais fácil de manter para quem não é especialista em frontend.
+
+Bloco 5 — Hospedagem e deploy
+7. Plataforma de hospedagem
+Recomendação: Render.com.
+
+Comparação:
+
+Plataforma	Prós	Contras
+Render	Mais fácil operacionalmente; plano gratuito (web service + PostgreSQL); deploy automático via Git	Menos regiões globais que Fly
+Railway	Ótima DX, provisionamento rápido; plano Hobby $5/mês	Removeu horas gratuitas em 2024; pricing mais variável
+Fly.io	Performance global, baixa latência	Removeu free tier em out/2024; mais configuração de DevOps
+Por que Render:
+
+Free tier real: você pode rodar a PoC sem cartão de crédito nos primeiros 90 dias.
+
+Deploy automático: conecta seu repositório GitHub e faz deploy a cada push.
+
+Gerenciado: banco de dados (PostgreSQL, se você optar por ele) é gerenciado — você não precisa administrar servidor.
+
+Suporte a workers e cron jobs: se precisar de processamento assíncrono ou agendado.
+
+Custo estimado: $0 nos primeiros meses (free tier), depois ~$7/mês para um web service starter.
+
+Alternativa: se você quiser um deploy realmente mínimo e não se importar com um pouco mais de configuração, Fly.io ainda é uma opção viável, mas Render é mais "plug-and-play" para quem não é de DevOps.
+
+Bloco 6 — Visão geral e pontos de atrito
+8. Pontos de atrito entre as escolhas
+Atrito 1: FastAPI + SQLite + BackgroundTasks
+
+BackgroundTasks do FastAPI executa na mesma instância do web server. Se você tiver múltiplas instâncias (escalonamento horizontal), a tarefa pode rodar em uma instância diferente da que recebeu a requisição.
+
+Mitigação: na V1, você tem uma instância só. Na V2, se precisar de múltiplas instâncias, substitua BackgroundTasks por Celery + Redis. O código do cálculo em si não muda — só a forma como você o invoca.
+
+Atrito 2: SQLite não escala para múltiplos usuários simultâneos
+
+SQLite tem lock de escrita por arquivo. Se dois usuários rodarem análises ao mesmo tempo, um vai esperar.
+
+Mitigação: na V1, com poucos clientes, isso não é problema. Na V2, migre para PostgreSQL. A migração é direta: o schema é o mesmo, só muda o driver.
+
+Atrito 3: Render + SQLite
+
+Render não oferece SQLite como serviço gerenciado — você teria que armazenar o arquivo .db em um volume persistente.
+
+Mitigação: Render suporta volumes persistentes. Configure um volume para /data e armazene o .db lá. Ou, alternativamente, use PostgreSQL desde o início no Render (eles oferecem managed Postgres grátis na free tier).
+
+Recomendação final sobre este ponto: se você quiser zero atrito, use PostgreSQL no Render desde a V1. O custo é zero na free tier e você elimina a migração futura. A desvantagem é que você tem uma dependência de rede (o banco não fica no mesmo servidor), mas para uma PoC isso é irrelevante.
+
+Resumo das recomendações
+Camada	Escolha	Motivo
+Backend	Python + FastAPI	Validação nativa, docs automáticos, leve, moderno
+Planilhas	Pandas + Pandera	Leitura robusta + validação declarativa de schema
+Banco	SQLite (ou PostgreSQL no Render)	SQLite para simplicidade; PostgreSQL se quiser evitar migração
+LLM	GPT-4o Mini	Mais barato que Claude, melhor em português que alternativas similares
+Frontend	HTML + HTMX	Duas telas, zero build step, 14KB
+Hospedagem	Render.com	Free tier real, deploy automático, mínimo DevOps
+Única decisão que você precisa tomar agora: SQLite (mais simples localmente) ou PostgreSQL (já alinhado com o Render). Eu recomendaria PostgreSQL no Render desde o início para evitar a migração — o custo é zero e você ganha tranquilidade.
+
+Sua arquitetura já restringe bastante as escolhas — e isso é positivo. A tecnologia deve servir ao produto, não o contrário. Minha recomendação busca minimizar complexidade, maximizar velocidade de entrega e não criar dívida técnica que atrapalhe a V2.
+
+Bloco 1 — Backend
+1. Linguagem/framework
+
+Comparei as opções mais fortes para esse cenário:
+
+Opção	Prós	Contras	Veredito
+Python + FastAPI	Excelente ecossistema para dados (pandas, openpyxl, polars), APIs rápidas, documentação automática, ótima integração com IA	Menor rigor de tipos por padrão (mitigável com Pydantic)	Recomendação
+TypeScript + NestJS	Estrutura muito organizada, excelente para crescer	Ecossistema de planilhas e análise de dados é mais fraco; mais código para a PoC	Boa para V3+, não para começar
+C# + ASP.NET Core	Muito robusto, ótimo desempenho	Curva maior e mais verboso para um fundador solo	Não recomendaria para a PoC
+Minha escolha
+
+Python + FastAPI
+
+Motivos:
+
+pandas continua sendo referência para manipulação de dados tabulares;
+openpyxl para XLSX;
+polars pode substituir pandas em partes críticas no futuro sem trocar o backend;
+Pydantic encaixa perfeitamente para validar contratos entre camadas;
+integração com APIs de IA é extremamente simples.
+2. Bibliotecas para planilhas
+
+Eu não construiria parser do zero.
+
+Minha combinação seria:
+
+pandas → leitura e transformação
+openpyxl → leitura detalhada de XLSX
+python-dateutil → datas inconsistentes
+rapidfuzz → correspondência de nomes de colunas ("Qtd", "Quantidade", "Qtde")
+Pydantic → validar o schema final normalizado
+
+Fluxo:
+
+Arquivo
+
+↓
+
+pandas/openpyxl
+
+↓
+
+Normalização
+
+↓
+
+RapidFuzz
+
+↓
+
+Confidence Score
+
+↓
+
+Schema Pydantic
+
+↓
+
+Motor
+
+Isso cobre boa parte dos problemas comuns sem reinventar ETL.
+
+Bloco 2 — Banco de dados
+3. Banco recomendado
+
+Minha recomendação é clara:
+
+PostgreSQL desde o primeiro dia.
+
+Por quê?
+
+SQLite
+
+Vantagens:
+
+zero configuração
+ótimo para testes
+
+Limitações:
+
+concorrência limitada
+JSON menos poderoso
+migração inevitável quando entrar monitoramento recorrente
+MongoDB
+
+Não vejo benefício aqui.
+
+Você possui:
+
+eventos
+histórico
+comparações
+consultas agregadas
+
+Tudo isso é extremamente natural em PostgreSQL.
+
+PostgreSQL
+
+Você terá:
+
+analysis_run
+
+↓
+
+findings
+
+↓
+
+JSONB
+
+O JSONB resolve perfeitamente sua necessidade de armazenar:
+
+mathematicalProof
+
+metrics
+
+evidence
+
+rawCalculation
+
+sem abrir mão de SQL.
+
+Bloco 3 — Camada de IA
+4. Modelo recomendado
+
+Hoje eu escolheria um modelo pequeno, rápido e barato para síntese.
+
+Critérios:
+
+excelente português;
+baixo custo;
+pouca latência;
+alta consistência.
+
+Minha ordem seria:
+
+GPT-5.5 (ou equivalente "mini" se custo for prioridade)
+Claude Sonnet (excelente escrita, custo maior dependendo do volume)
+Gemini 2.5 Flash (boa relação custo/benefício)
+
+Como a IA não raciocina sobre os dados, apenas comunica, você não precisa do modelo mais poderoso.
+
+5. Isolamento da IA
+
+Aqui eu seria bastante rígido.
+
+Nunca faça:
+
+LLM recebe planilha
+
+Faça:
+
+Planilha
+
+↓
+
+Motor
+
+↓
+
+Finding JSON
+
+↓
+
+LLM
+
+Exemplo:
+
+Finding
+
+title
+
+impact
+
+proof
+
+recommendation
+
+priority
+
+O prompt da IA deveria dizer algo equivalente a:
+
+"Você não pode alterar números, prioridade ou recomendações. Apenas transforme este JSON em um texto executivo claro."
+
+Se possível, valide que a resposta da IA não introduziu números novos.
+
+Bloco 4 — Frontend
+6. React ou não?
+
+Minha recomendação:
+
+Não usar React na V1.
+
+Você terá apenas:
+
+upload
+processamento
+resultado
+
+Isso pode ser feito muito mais rapidamente com:
+
+Jinja2 (templates do FastAPI)
+HTMX (para atualizar a página sem SPA)
+Tailwind CSS
+
+Fluxo:
+
+Upload
+
+↓
+
+POST
+
+↓
+
+Processamento
+
+↓
+
+Resultado
+
+Sem build complexo.
+
+Sem Node obrigatório para rodar.
+
+Menos pontos de falha.
+
+Quando surgir necessidade de interface rica, aí sim considere React.
+
+Bloco 5 — Hospedagem
+7. Deploy
+
+Minha combinação seria:
+
+Backend
+
+Railway
+
+ou
+
+Render
+
+Motivos:
+
+deploy extremamente simples;
+PostgreSQL gerenciado;
+variáveis de ambiente;
+integração com GitHub.
+
+Se quiser ainda mais controle posteriormente:
+
+Fly.io
+
+Mas eu não começaria por ele.
+
+Bloco 6 — Atritos
+8. Pontos que merecem atenção
+1. pandas
+
+Excelente.
+
+Mas:
+
+Não misture DataFrame com regras de negócio.
+
+O DataFrame deve morrer cedo.
+
+Transforme tudo em objetos do domínio.
+
+DataFrame
+
+↓
+
+StockItem
+
+↓
+
+Motor
+2. JSONB
+
+Muito útil.
+
+Mas:
+
+Não coloque lógica dentro do JSON.
+
+Guarde apenas evidências.
+
+Os campos usados em filtros devem existir como colunas.
+
+3. LLM
+
+Nunca envie CSV inteiro.
+
+Envie somente Findings.
+
+Isso reduz custo e risco.
+
+4. Frontend
+
+HTMX resolve muito bem a V1.
+
+Mas se um dia surgir:
+
+dashboards em tempo real;
+múltiplas telas;
+edição colaborativa;
+
+provavelmente será hora de migrar para React ou Vue.
+
+5. Versionamento
+
+Desde o primeiro dia, registre a versão do motor de cálculo.
+
+Exemplo:
+
+analysis_run
+
+id
+
+engine_version
+
+schema_version
+
+created_at
+
+Quando a regra mudar daqui a seis meses, você conseguirá explicar por que uma análise antiga produziu um resultado diferente.
+
+Stack final recomendado
+Camada	Tecnologia
+Backend	Python 3.12+ + FastAPI
+Validação	Pydantic
+Leitura de planilhas	pandas + openpyxl + python-dateutil + rapidfuzz
+Regras de negócio	Classes Python puras (sem DataFrame fora da ingestão)
+Banco	PostgreSQL (JSONB para evidências)
+IA de síntese	GPT-5.5 (ou versão mini para reduzir custos)
+Frontend	Jinja2 + HTMX + Tailwind CSS
+Autenticação (quando entrar)	OAuth simples ou login por e-mail, sem IAM complexo inicialmente
+Deploy	Railway (backend + PostgreSQL) ou Render
+Uma recomendação adicional
+
+Há uma decisão arquitetural que considero mais importante do que qualquer escolha de framework: trate o Finding como o contrato central do sistema.
+
+Todo módulo (Estoque hoje, Contratos amanhã, Inadimplência depois) deve produzir exatamente o mesmo tipo de objeto estruturado. A persistência, a IA de síntese e a futura camada de priorização entre domínios devem conhecer apenas esse contrato, nunca a lógica interna de cada módulo. Isso preserva o desacoplamento e torna a expansão para V2 e V3 uma evolução natural, em vez de uma reescrita da arquitetura.
+
+Aqui está a recomendação de stack técnico estruturada especificamente para o projeto "Caixa Oculto", priorizando velocidade de desenvolvimento solitário, facilidade de manutenção assistida por IA (Cursor/Claude Code) e blindagem contra overengineering.
+
+Bloco 1 — Backend
+1. Recomendação de Linguagem/Framework: Python com FastAPI
+Opção A: Node.js (TypeScript) + Express/NestJS
+
+Prós: Ótimo ecossistema de APIs e tipagem estrita para contratos.
+
+Contras: A manipulação de grandes volumes de dados tabulares (arquivos Excel/CSV) e cálculos determinísticos de matrizes é verbosa e consome mais memória se não for feita via streams complexos.
+
+Opção B: Python + FastAPI
+
+Prós: O ecossistema padrão ouro para processamento de dados (Pandas/Polars) e integração nativa com ecossistemas de IA (OpenAI SDK). O FastAPI gera documentação automática (Swagger), usa validação de dados nativa via Pydantic (combinando perfeitamente com os schemas do banco) e é a linguagem onde as IAs de código (Cursor/Claude) performam melhor gerando scripts funcionais sem alucinar sintaxe.
+
+Contras: Falta de tipagem estrita nativa em tempo de execução (mitigada pelo Pydantic).
+
+Recomendação Final: Python + FastAPI. É o caminho mais rápido para quem vai construir sozinho usando IAs de código. O manuseio de planilhas e o motor de cálculo determinístico ficam infinitamente mais limpos em Python.
+
+2. Biblioteca de Leitura e Normalização de Planilhas: Polars (Substituindo o antigo Pandas)
+Em vez de usar o Pandas (pesado e lento), use o Polars combinado com fsspec e xlsx2csv nos bastidores.
+
+Por que o Polars? É uma biblioteca moderna (escrita em Rust com interface em Python) que lê CSVs e arquivos Excel até 10x mais rápido que o Pandas com uso de memória ínfimo. Ela possui um motor de expressões otimizado que ajuda a detectar tipos de colunas, tratar valores nulos (NaN / Null) e aplicar as heurísticas de correspondência de forma limpa.
+
+Bloco 2 — Banco de dados
+Recomendação: PostgreSQL (Gerenciado por Supabase ou Neon)
+Por que não SQLite? Embora o SQLite seja excelente para PoCs locais, ele falhará na V2 quando você precisar rodar análises recorrentes, agendamentos em background e persistência multi-inquilino (multi-tenant).
+
+Por que não MongoDB? O Mongo lida bem com o JSON do findings, mas perde feio para o PostgreSQL quando você precisar fazer agregações no tempo (V2 e V3) ou relacionar execuções à tabela de usuários/empresas de forma segura.
+
+Justificativa da Escolha: O PostgreSQL moderno é um banco relacional híbrido. Ele possui suporte nativo maduro a campos JSONB. Você pode salvar analysis_run em colunas relacionais estruturadas (facilitando buscas históricas no tempo para a V2) e jogar todo o array de findings e mathematicalProof dentro de uma única coluna JSONB. O PostgreSQL indexa JSONB nativamente, permitindo que na V3 você faça buscas complexas dentro do JSON sem precisar quebrar o banco.
+Dica de infra: Use o Supabase ou Neon.tech para ter um Postgres no ar em 1 clique, sem precisar instalar nada na sua máquina.
+
+Bloco 3 — Camada de IA (síntese em linguagem natural)
+1. API/Modelo de Linguagem: gpt-4o-mini (OpenAI) ou Claude 3.5 Haiku (Anthropic)
+Recomendação: gpt-4o-mini. Para tarefas onde a lógica já foi resolvida (o motor calculou tudo) e a IA precisa apenas de habilidade de redação comercial em português, o gpt-4o-mini entrega qualidade executiva idêntica ao GPT-4 clássico por uma fração ridícula do preço ($0.15 por milhão de tokens de entrada). A latência é extremamente baixa (menos de 1 segundo).
+
+2. Como Isolar o Código (Arquitetura à Prova de Falhas de IA)
+Para garantir que a IA nunca decida prioridades, utilize o padrão de Camadas Separadas via Data Transfer Objects (DTOs). O motor de cálculo gera um payload puramente matemático. A classe de IA aceita esse payload como dado de somente leitura.
+
+Python
+# 1. O motor determinístico calcula tudo de forma isolada
+calculation_results = InventoryEngine.run(file_a, file_b) 
+# Retorna: {"sku": "123", "impacto_br": 50000, "giro": 0.05, "acao_obrigatoria": "LIQUIDATE"}
+
+# 2. A camada de comunicação recebe os números imutáveis e apenas "da o tom"
+executive_summary = PromptSynthesizer.translate_to_text(calculation_results)
+No prompt enviado à API da OpenAI, passe os dados já ordenados pelo Python e use instruções negativas explícitas:
+
+"Seu papel é exclusivamente traduzir os dados estruturados fornecidos em um parágrafo executivo em português. Você está proibido de alterar os valores em R$, reordenar o ranking enviado ou sugerir ações diferentes do campo 'acao_obrigatoria' fornecido no JSON."
+
+Bloco 4 — Frontend
+Recomendação: Streamlit (Opção Radical para Velocidade) ou HTML+Tailwind Tradicional via FastAPI Templates (Jinja2)
+Se o objetivo for velocidade absoluta (Apresentar em semanas): Use Streamlit. É um framework Python que permite construir UIs completas escrevendo apenas código Python. Você cria um botão de upload (st.file_uploader) e renderiza os cards de resultados em minutos. Não exige nenhum conhecimento de HTML/CSS/JavaScript. O Cursor gera telas lindas em Streamlit instantaneamente.
+
+Se o objetivo for uma UI com cara de SaaS profissional: Use FastAPI + Jinja2 (HTML/Tailwind) + HTMX. Esqueça React/Vue/Next.js. Eles exigem gerenciar estados complexos, Node, NPM e build. Com HTMX, seu backend FastAPI renderiza o HTML no servidor e atualiza a tela dinamicamente sem recarregar a página, mantendo o projeto simples de dar manutenção.
+
+Posicionamento Final: Vá de Streamlit para a PoC de 30 dias. Se o design precisar ser idêntico a um SaaS proprietário para impressionar o executivo, vá de FastAPI + HTML/Tailwind + HTMX.
+
+Bloco 5 — Hospedagem e deploy
+Recomendação: Render.com ou Railway.app
+Esqueça AWS (EC2, ECS, VPC, IAM). Você gastará dias configurando segurança e redes e o Cursor terá dificuldade de manipular a infraestrutura sem expor chaves de segurança.
+
+A Escolha: O Render ou Railway funcionam no modelo Git-push-to-deploy. Você conecta seu repositório do GitHub. Toda vez que der um git push, eles identificam que é um projeto FastAPI/Python, instalam as dependências e colocam o sistema no ar com HTTPS ativo automaticamente. Custará por volta de $7 a $10/mês para a aplicação Backend/Frontend.
+
+Bloco 6 — Visão geral (Pontos de Atrito e Alertas)
+Antes de começar a codificar com o Cursor/Claude, fique atento a dois pontos de atrito reais no stack escolhido que podem gerar dores de cabeça na V2:
+
+Limpeza de Tipagem de Planilhas Grandes: O Polars é rápido, mas é rígido com tipos de dados. Se uma coluna de "Custo" tiver valores como R$ 10,50 em uma linha e 10.50 na outra, o parser do Polars vai falhar ou converter tudo para String. Você precisará instruir a sua IA de código a criar uma função de sanitização de strings numéricas em Python antes de lançar a tabela no motor de cálculo.
+
+O Limite de Timeout no Deploy: Plataformas como Render/Railway em planos mais baratos derrubam requisições HTTP que demoram mais de 30 ou 60 segundos para responder. Se um cliente subir uma planilha gigantesca (ex: 50.000 linhas de histórico de vendas) e o cálculo determinístico + chamada de IA demorarem para responder, a requisição vai dar timeout na tela do usuário.
+
+Como mitigar isso na PoC: limite o upload da PoC a arquivos de no máximo 5MB ou processe o cálculo de forma síncrona otimizada via Polars (que roda em milissegundos) para que a chamada da IA seja o único gargalo de tempo.
+
+Resumo do Stack Recomendado para a PoC:
+Backend: Python 3.11+ / FastAPI
+
+Manipulação de Dados: Polars
+
+Banco de Dados: PostgreSQL (JSONB ativo via Supabase ou Neon)
+
+Orquestração de IA: OpenAI API (gpt-4o-mini)
+
+Frontend: Streamlit (para velocidade máxima) ou HTML/Tailwind + HTMX
+
+Hospedagem: Render.com
+
+A recomendação mais prática para essa PoC é: backend em Python com FastAPI, processamento em Polars/Pandas, banco em PostgreSQL, frontend server-rendered simples, e deploy em Render ou Railway — com leve preferência por Render se você quiser previsibilidade de custo; Railway se priorizar velocidade de setup.
+
+Backend
+Eu escolheria Python + FastAPI. Para uma PoC feita por alguém sem muita infra, FastAPI dá boa velocidade de desenvolvimento, tipagem útil, documentação automática e encaixa bem com bibliotecas de dados que já vivem no ecossistema Python.
+
+A alternativa mais forte seria Django, mas ele vale mais quando você já quer um app completo com admin, ORM, autenticação e várias telas; para a sua PoC mínima, isso tende a ser peso a mais.
+
+Minha posição: FastAPI vence para a V1 porque deixa o backend mais fino e fácil de manter, sem te prender a uma estrutura monolítica cedo demais.
+
+Bibliotecas úteis para planilhas sujas:
+
+Polars: hoje tem read_excel com engine fastexcel/calamine, além de openpyxl e xlsx2csv como opções; a documentação recomenda fastexcel como padrão por desempenho.
+
+openpyxl: ainda é importante para arquivos difíceis, mas é mais lento.
+
+Pandas: continua ótimo para manipulação, mas para leitura de Excel o caminho tende a ser menos eficiente do que Polars com calamine/fastexcel em arquivos problemáticos.
+
+Se você quer uma escolha única: Polars para leitura/normalização e FastAPI para servir a aplicação.
+
+Banco de dados
+Eu recomendaria PostgreSQL, mesmo para a PoC. SQLite é tentador pela simplicidade, mas a V2 já exige histórico, comparação temporal, crescimento de estruturas e queries mais confiáveis; Postgres te evita migração precoce.
+
+MongoDB não me parece a melhor escolha aqui: o seu schema já tem uma parte relacional clara, e a necessidade de comparar análises no tempo tende a ficar mais natural em SQL.
+
+Como você já decidiu guardar evidência em JSON dentro do finding, Postgres também encaixa bem com JSONB, mantendo flexibilidade sem perder consulta estruturada.
+
+Minha recomendação final: PostgreSQL desde o início.
+
+Camada de IA
+Para a síntese em português, eu usaria OpenAI via API com um modelo de baixo custo e boa escrita; hoje a família GPT-4.1 mini / equivalentes de baixo custo costuma ser a escolha pragmática para geração curta e controlada, mas a nomenclatura e disponibilidade mudam com frequência, então eu verificaria o catálogo atual antes de travar a implementação.
+
+Se você quiser alternativa forte, Anthropic Claude costuma escrever bem, mas a integração e custo efetivo variam por conta de uso; para PoC, o principal é escolher um modelo estável, barato e bom em texto executivo.
+
+Minha posição: comece com o modelo mais barato da OpenAI que entregue português aceitável e bom controle de saída, porque a IA aqui só vai reescrever um resultado já calculado, não fazer raciocínio de negócio.
+
+Como isolar do motor de cálculo:
+
+faça o motor produzir um objeto estruturado, tipo analysis_run + findings;
+
+passe para a IA somente um resumo serializado desses resultados;
+
+proíba a IA de receber dados brutos suficientes para recalcular prioridade;
+
+a função da IA deve ser algo como render_executive_summary(findings) -> texto.
+
+Na prática, isso significa separar duas funções:
+
+calculate_findings(...)
+
+generate_executive_text(findings)
+
+Essa separação é a melhor defesa contra o modelo “inventar prioridade”.
+
+Frontend
+Para uma interface mínima, eu recomendo server-rendered simples em vez de um frontend completo com React/Vue.
+Você precisa de duas telas, fluxo curto e pouca interação; nesse cenário, React/Vue adicionam peso de manutenção e tooling sem trazer ganho proporcional.
+
+Se quiser uma camada de interatividade leve, use HTMX ou formulários tradicionais com páginas renderizadas no servidor; isso é mais fácil para manter sozinho e combina melhor com a simplicidade da PoC.
+
+Minha recomendação final: server-rendered + HTMX, se precisar de pequenas atualizações assíncronas.
+
+Hospedagem e deploy
+Para subir rápido e com pouca dor, eu colocaria em Render ou Railway.
+
+Render: melhor se você quer custo mais previsível e uma operação simples para produção pequena.
+
+Railway: melhor se você quer subir mais rápido e iterar com menos atrito no início.
+
+Para essa PoC, eu daria uma leve preferência a Render porque o projeto pode ficar sempre ligado para poucos clientes e o custo previsível ajuda mais do que billing extremamente elástico.
+
+Eu evitaria Vercel como opção principal para esse caso, porque embora suporte Python, ela é mais natural para funções curtas e frontends do que para um backend de processamento com leitura de planilhas e persistência mais clássica.
+
+Atritos reais
+O principal atrito é entre Polars/Excel e os arquivos sujos de ERP: read_excel evoluiu bem e o engine fastexcel/calamine é rápido, mas arquivos problemáticos ainda podem exigir fallback para openpyxl ou xlsx2csv.
+
+O segundo atrito é entre PoC simples e histórico temporal: SQLite resolve rápido, mas pode te forçar migração cedo demais quando a V2 pedir monitoramento recorrente e análises comparáveis.
+
+O terceiro atrito é entre frontend minimalista e revisão executiva: se a saída textual não ficar muito clara, você vai sentir vontade de criar dashboard; resista, porque isso desvia da prova principal.
+
+Minha recomendação final de stack é:
+
+Backend: Python + FastAPI.
+
+Leitura/normalização: Polars com fastexcel/calamine, fallback para openpyxl.
+
+Banco: PostgreSQL.
+
+IA de síntese: API da OpenAI com modelo econômico e boa escrita em PT-BR.
+
+Frontend: server-rendered simples + HTMX.
+
+Deploy: Render, com Railway como alternativa se priorizar velocidade de setup
+
+Muito boa leva de respostas — dá pra fechar quase tudo agora. Vou seguir o mesmo processo: convergência fecha direto, divergência eu decido e explico, e vou sinalizar um ponto de alucinação que apareceu.
+
+1. Onde as quatro convergem (fechado)
+Backend: Python + FastAPI. Unânime, sem exceção. As quatro deram o mesmo motivo central: ecossistema de dados (pandas/polars) maduro, validação nativa com Pydantic, e — ponto que a Gemini e a que citou Cursor levantaram e que pesa muito no seu caso — é a linguagem em que ferramentas de IA de código (Claude Code, Cursor) geram menos erro. Fechado.
+Banco de dados: PostgreSQL desde o dia um. Três das quatro recomendaram Postgres direto; a única que sugeriu SQLite primeiro (resposta 1) reverteu na própria conclusão pra "PostgreSQL no Render desde a V1, para evitar migração — custo zero, tranquilidade". Ou seja, as quatro concordam no final. O motivo é sempre o mesmo: sua V2 já exige comparação de análises no tempo, e SQLite te obrigaria a migrar exatamente quando o produto começar a crescer. Fechado. Uso JSONB para guardar mathematicalProof/evidência dentro do finding, como já estava no schema.
+Camada de IA: modelo pequeno e barato da OpenAI (GPT-4o-mini), isolado do motor por função pura. Convergência forte nas quatro, com o mesmo padrão de isolamento: o motor calcula, devolve um objeto estruturado (Finding), e uma função separada (generate_executive_summary / render_executive_summary) só traduz isso em texto, com instrução explícita no prompt proibindo a IA de alterar valor, prioridade ou ranking. Fechado, com uma ressalva no ponto 3 abaixo.
+Hospedagem: Render (ou Railway como alternativa), deploy via Git push, sem AWS/infra pesada. As quatro convergem. Fechado. Vou de Render como principal — é a que mais vezes apareceu como primeira escolha, e "previsibilidade de custo" (como a resposta 4 colocou) importa mais que "iterar rápido" numa fase em que você não vai estar mudando de stack toda semana.
+
+2. Onde divergiu de verdade — minha decisão
+Divergência A — Pandas vs Polars para ler as planilhas
+Resposta 1 ficou com Pandas + Pandera. As outras três foram todas pra Polars, com o mesmo argumento: mais rápido, mais moderno, e usando engine fastexcel/calamine pra Excel — mencionado de forma consistente e específica o suficiente (por três fontes independentes) pra eu confiar que é real, não invenção.
+Decisão: Polars, com fallback pra openpyxl quando o arquivo for problemático. É o que a resposta 4 recomendou de forma mais equilibrada — usa o motor rápido como padrão, mas não finge que ele resolve 100% dos casos de planilha suja de ERP legado. Complemento importante que a Gemini trouxe e vou adotar: RapidFuzz para o casamento de nomes de coluna por similaridade (tipo "Qtd." → "quantidade") — isso é literalmente a heurística por nome que já tínhamos desenhado, só que com uma biblioteca pronta em vez de dicionário manual.
+Divergência B — Frontend: HTMX vs Streamlit
+Três recomendaram HTML + Jinja2 + HTMX. Uma (a mais "radical", resposta 3) sugeriu Streamlit como opção de velocidade máxima.
+Decisão: HTMX + Jinja2 + Tailwind, não Streamlit. Streamlit é tentador pela velocidade, mas ele te prende a uma cara de "app de dados internos" que não é o que você quer mostrar pro dono de empresa média pagando por isso — a própria resposta 3 admite isso ao dizer "se precisar de cara de SaaS profissional, vá de HTMX". Como o objetivo aqui já é validar com cliente pagante, não é só protótipo interno, prefiro pagar o custo pequeno de HTMX (que nenhuma das quatro considerou complexo) e já sair com uma cara mais séria. Fechado.
+
+3. Alerta de rigor — hallucination provável
+A resposta da Gemini citou "GPT-5.5" como opção de modelo. Isso não existe no meu conhecimento confiável — é bem provável que seja uma alucinação (confundindo com alguma nomenclatura futura hipotética). Não vou adotar essa referência. Quando você for implementar de fato, a orientação prática (que inclusive a resposta 4/DeepSeek deu, e é a mais honesta das quatro nesse ponto) é: não trave o nome exato do modelo agora — confira o catálogo atual da OpenAI no momento de escrever o código, porque nomenclatura de modelo muda rápido e nenhuma dessas quatro respostas tem garantia de estar atualizada até a data em que você for codar.
+
+4. Bônus que vou incorporar — não estava no prompt, mas é bom demais pra descartar
+Duas respostas (Gemini e DeepSeek) trouxeram um ponto que não pedimos mas que resolve um problema real: versionar o motor de cálculo desde o primeiro dia, guardando engine_version e schema_version dentro de analysis_run. Isso importa porque, se você mudar uma regra de cálculo daqui a 6 meses, você precisa conseguir explicar por que uma análise antiga deu número diferente de uma nova. Vou incorporar isso no schema fechado.
+Também vale registrar o alerta prático da resposta 4 (DeepSeek) sobre timeout de upload: planos baratos de Render/Railway derrubam requisição depois de 30-60s. Pra V1, a mitigação é simples — limitar tamanho de arquivo (ex: 5MB) e deixar o cálculo determinístico rápido (Polars já resolve isso), com a chamada de IA sendo o único gargalo real de tempo.
+
+Stack final fechado
+CamadaEscolhaBackendPython 3.12+ / FastAPILeitura/normalizaçãoPolars (+ fallback openpyxl) + RapidFuzz para matching de colunaBancoPostgreSQL (JSONB para evidência/mathematicalProof)IA de sínteseModelo econômico da OpenAI (confirmar nome atual no momento de codar) — isolado via função puraFrontendJinja2 + HTMX + TailwindDeployRender (Railway como alternativa se precisar de setup mais rápido)
